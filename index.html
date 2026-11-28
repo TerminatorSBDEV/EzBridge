@@ -183,8 +183,9 @@ iframe.site-frame{width:100%;height:100%;border:none;display:block;}
 <div id="browser-float-box" class="browser-float-box">
 <div id="browser-drag-header" style="display:flex;justify-content:space-between;align-items:center;cursor:move;padding:6px 8px;background:#020617;border-bottom:1px solid #1e293b;gap:6px;flex-wrap:wrap;">
 <span id="browser-title-badge" style="font-size:0.72rem;font-weight:bold;color:#10b981;">🌐 VIRTUAL CHROMIUM (410p • 10 FPS)</span>
-<div style="display:flex;align-items:center;gap:5px;">
+<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
 <button id="browser-audio-unlock-btn" class="btn btn-yellow" style="display:none;width:auto;margin:0;padding:2px 7px;font-size:0.65rem;" onclick="ensureBrowserAudioCtx(true)">🔇 Tap for Audio</button>
+<label style="font-size:0.65rem;color:#cbd5e1;display:inline-flex;align-items:center;gap:3px;">AI Steps:<input id="browser-ai-steps-input" type="number" min="3" max="100" value="20" oninput="setAiBrowserMaxSteps(this.value)" onblur="setAiBrowserMaxSteps(this.value,true)" style="width:46px;padding:2px 4px;font-size:0.66rem;background:#0f172a;color:#eab308;border:1px solid #334155;outline:none;text-align:center;font-weight:bold;"></label>
 <select id="browser-quality-select" onchange="changeBrowserQuality(this.value)" style="padding:2px 5px;font-size:0.66rem;background:#0f172a;color:#e2e8f0;border:1px solid #334155;outline:none;">
 <option value="higher_fps">Higher Framerate (30 FPS • 140p)</option>
 <option value="higher_quality">Higher Quality (5 FPS • 720p)</option>
@@ -514,8 +515,7 @@ iframe.site-frame{width:100%;height:100%;border:none;display:block;}
 <div id="assistant-model-menu" style="display:none;position:absolute;top:36px;left:0;background:#020617;border:1px solid #eab308;z-index:50;min-width:265px;text-align:left;">
 <button class="btn btn-secondary" style="margin:0;padding:8px;font-size:0.78rem;border:none !important;border-bottom:1px solid #1e293b !important;" onclick="selectAssistantModel('gemini-3.5-flash-lite','Gemini-3.5-flash-lite [Recommended]')">• Gemini-3.5-flash-lite [Recommended]</button>
 <button class="btn btn-secondary" style="margin:0;padding:8px;font-size:0.78rem;border:none !important;border-bottom:1px solid #1e293b !important;" onclick="selectAssistantModel('gemini-3.1-flash-lite','Gemini-3.1-flash-lite (-10% tokens)')">• Gemini-3.1-flash-lite (-10% tokens)</button>
-<button class="btn btn-secondary" style="margin:0;padding:8px;font-size:0.78rem;border:none !important;border-bottom:1px solid #1e293b !important;" onclick="selectAssistantModel('gemma4:26b','Gemma4:26b (-10% tokens)')">• Gemma4:26b (-10% tokens)</button>
-<button id="btn-model-qwen" class="btn btn-secondary" style="margin:0;padding:8px;font-size:0.78rem;border:none !important;" onclick="selectAssistantModel('qwen3:0.6b','Qwen3:0.6b (-35% tokens)')">• Qwen3:0.6b (-35% tokens)</button>
+<button class="btn btn-secondary" style="margin:0;padding:8px;font-size:0.78rem;border:none !important;" onclick="selectAssistantModel('gemma4:26b','Gemma4:26b (-10% tokens)')">• Gemma4:26b (-10% tokens)</button>
 </div>
 </div>
 <div style="display:flex;align-items:center;gap:6px;">
@@ -543,6 +543,13 @@ iframe.site-frame{width:100%;height:100%;border:none;display:block;}
 <div id="assistant-chat-box" class="chat-bubble-box" style="flex:1;min-height:240px;max-height:380px;border-color:#eab308;"></div>
 <div id="assistant-browsing-bar" style="display:none;margin-top:6px;">
 <button id="btn-ai-browsing-toggle" class="btn btn-secondary" style="margin:0;padding:7px;font-size:0.78rem;" onclick="toggleAiBrowsingMode()">🌐 AI BROWSING MODE (uses more tokens)</button>
+<div id="assistant-ai-steps-wrap" style="display:none;margin-top:6px;padding:6px 8px;background:#020617;border:1px solid #10b981;align-items:center;justify-content:space-between;gap:10px;font-size:0.74rem;">
+<span style="color:#10b981;font-weight:bold;">Max AI Browser Steps (3–100):</span>
+<div style="display:flex;align-items:center;gap:6px;">
+<input id="assistant-ai-steps-range" type="range" min="3" max="100" value="20" oninput="setAiBrowserMaxSteps(this.value)" style="width:110px;padding:0;margin:0;cursor:pointer;">
+<input id="assistant-ai-steps-input" type="number" min="3" max="100" value="20" oninput="setAiBrowserMaxSteps(this.value)" onblur="setAiBrowserMaxSteps(this.value,true)" style="width:52px;padding:3px 5px;font-size:0.74rem;background:#0f172a;color:#eab308;border:1px solid #334155;text-align:center;font-weight:bold;">
+</div>
+</div>
 <div id="browser-queue-status" style="display:none;margin-top:6px;padding:7px 9px;background:rgba(239,68,68,0.12);border:1px solid #ef4444;color:#ef4444;font-size:0.76rem;font-weight:bold;text-align:left;line-height:1.4;">
 <div>This feature cannot be activated at this moment, please wait and it shall automatically activate unless you disable it or disconnect.</div>
 <div id="browser-queue-pos" style="margin-top:3px;color:#fca5a5;">position: 1 remaining</div>
@@ -1234,6 +1241,17 @@ iframe.site-frame{width:100%;height:100%;border:none;display:block;}
 </div>
 </div>
 </div>
+<div id="modal-owner-view-source" class="overlay" style="display:none;z-index:2650;">
+<div class="card" style="max-width:720px;width:95%;">
+<h3 id="owner-source-title">View Source</h3>
+<textarea id="owner-source-textarea" class="code-box" readonly rows="16" style="width:100%;height:320px;resize:none;box-sizing:border-box;" placeholder="Loading source chunks..."></textarea>
+<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+<button class="btn" style="flex:1;" onclick="copyOwnerSource()">Copy</button>
+<button class="btn btn-purple" style="flex:1;" onclick="downloadOwnerSource()">Download</button>
+<button class="btn btn-secondary" style="flex:1;" onclick="closeOwnerSourceModal()">Close</button>
+</div>
+</div>
+</div>
 <div id="modal-account-settings" class="overlay" style="display:none;">
 <div class="card" style="max-width:440px;">
 <h3>Account Settings</h3>
@@ -1269,6 +1287,8 @@ iframe.site-frame{width:100%;height:100%;border:none;display:block;}
 <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
 <button class="btn btn-purple" id="btn-univ-update" onclick="openUpdateUnivServerModal()">Update univserver</button>
 <button class="btn btn-purple" id="btn-univ-terminal-update" onclick="openUpdateTerminalModal()">Update terminal script</button>
+<button class="btn btn-secondary" id="btn-univ-view-univ" style="display:none;" onclick="requestOwnerSource('univserver')">View Univserver</button>
+<button class="btn btn-secondary" id="btn-univ-view-sv" style="display:none;" onclick="requestOwnerSource('sv')">View Sv</button>
 <button class="btn btn-purple" id="btn-univ-coins" onclick="openOwnerSetCoinsModal()">Set User Coins</button>
 <button class="btn btn-purple" id="btn-server-mgmt" onclick="openServerMgmtModal()">Server Management</button>
 <button class="btn btn-danger" id="btn-ban-user" onclick="openBanUserModal()">Ban User</button>
@@ -1544,12 +1564,12 @@ const BASE_SITE_URL="https://terminatorsbdev.github.io/EzBridge/";
 let captchaSessionId=localStorage.getItem("eb_captcha_sid")||"",captchaGen=0,captchaFrameW=320,captchaFrameH=220,lastCaptchaCursorSent=0;
 let ownerId=getCookie("eb_owner_id")||"",googleSub=null,googleEmail=null,ezbridgeUsername=null,userLinkedEmail=null,activeUserId="",userRole="None",serverKey="",userAIKey=null,userAIKeyStatus=null,serverActive=false,isServerSleeping=false,serverSleepReason=null,serverType="websocket",serverSettings={},currentServerScript="",consoleLogsCache=[],isCaptchaTagged=false,currentProfile={displayName:"User_123456789",pfpData:"",description:""},cachedUserProfiles={},profileChunkPending={},profileFetchInFlight={},cachedAssetsRam={},userAssetsMeta={},currentCoins=0,currentBatteryMb=100,stagedPfpBase64=null,stagedAssetBase64=null,currentEditingAssetId=null,currentAssetCost=0,userTotalAssetBytes=0;
 const MAX_ASSET_BYTES=500*1024*1024,DM_CHUNK_SIZE=150*1024;
-let isServerLockdown=false,lockdownUntilTime=0,lockdownInterval=null,isGuestMode=false,pendingDailyRewardForNewServer=null,pendingTutorialOnDashboard=false,tutorialStepIdx=0,emailTimerInterval=null,emailTimerSeconds=1800,emailResendCooldown=0,emailResendInterval=null,pendingSignupData=null,delCodeTimerInterval=null,delCodeTimerSeconds=300,rxBytesAccum=0,txBytesAccum=0,currentPingVal=50,cooldownTimerCountdown=null,currentChatSession=null,chatHistoryChunks=[],chatTypingTimeout=null,globalChatMessages=[],globalChatOffset=0,globalChatHasMore=false,isLoadingMoreGlobal=false,publishedSitesCache=[],reportedSitesCache=[],siteFetchChunks=[],reportsFetchChunks=[],isUserHasSite=false,sitesOffset=0,sitesHasMore=false,isLoadingMoreSites=false,siteFetchCancelled=false,siteDataFetchCancelled=false,siteEnterCancelled=false,profileLoadCancelled=false,siteGenCooldownTimer=null,generatedSiteIdVal="",userSiteDataChunks=[],siteSearchDebounce=null,isSiteFileUploaded=false,currentActiveSiteId=null,isSiteViewerMaximized=false,serverScriptChunks=[],serverStoragePollInterval=null,perfHistory=[],perfGraphVisible=false,siteActivePingInterval=null,siteEnterSimTimer=null,siteEnterStartTs=0;
+let isServerLockdown=false,lockdownUntilTime=0,lockdownInterval=null,isGuestMode=false,pendingDailyRewardForNewServer=null,pendingTutorialOnDashboard=false,tutorialStepIdx=0,emailTimerInterval=null,emailTimerSeconds=1800,emailResendCooldown=0,emailResendInterval=null,pendingSignupData=null,delCodeTimerInterval=null,delCodeTimerSeconds=300,rxBytesAccum=0,txBytesAccum=0,currentPingVal=50,cooldownTimerCountdown=null,currentChatSession=null,chatHistoryChunks=[],chatTypingTimeout=null,globalChatMessages=[],globalChatOffset=0,globalChatHasMore=false,isLoadingMoreGlobal=false,publishedSitesCache=[],reportedSitesCache=[],siteFetchChunks=[],reportsFetchChunks=[],isUserHasSite=false,sitesOffset=0,sitesHasMore=false,isLoadingMoreSites=false,siteFetchCancelled=false,siteDataFetchCancelled=false,siteEnterCancelled=false,profileLoadCancelled=false,siteGenCooldownTimer=null,generatedSiteIdVal="",userSiteDataChunks=[],siteSearchDebounce=null,isSiteFileUploaded=false,currentActiveSiteId=null,isSiteViewerMaximized=false,serverScriptChunks=[],ownerSourceChunks={univserver:[],sv:[]},currentOwnerSourceTarget="",serverStoragePollInterval=null,perfHistory=[],perfGraphVisible=false,siteActivePingInterval=null,siteEnterSimTimer=null,siteEnterStartTs=0;
 const SCRIPT_CHUNK_SIZE=100*1024,UNIV_CHUNK_SIZE=50*1024,SITE_CHUNK_SIZE=150*1024,ASSET_CHUNK_SIZE=150*1024;
 let isUploadingScript=false,isUploadingUnivScript=false,isUploadingTerminalScript=false,isUploadingSiteScript=false,isUploadingAsset=false;
 const ASSISTANT_STATUSES=["Thinking. . .","Making. . .","Imagining. . .","Reimagining. . .","Inspiring. . .","Researching. . .","Reflecting. . .","Building. . .","Placing bricks. . .","Guessing. . .","Predicting. . .","Casting. . .","Coding. . .","Vibing. . .","Focusing. . .","Prioritizing. . .","Completing. . .","Filling. . .","Brainstorming. . .","Tunneling. . .","Bridging. . .","Simplifying. . .","Checking. . .","Interacting. . .","Displaying. . .","Reasoning. . .","Planting. . .","Recovering. . .","Verifying. . .","Finishing. . .","Admiring. . .","Sparkling. . .","Printing. . ."];
 let assistantModel="gemini-3.5-flash-lite",assistantHistory=[],assistantGenerating=false,assistantTaskId=null,assistantStatusTimer=null,assistantPingTimer=null,assistantResetAt=Date.now()+86400000,assistantTokensTimerInt=null,assistantCodeStore=[],pendingAssistantContinue=false,assistantContextType=null,assistantFloatingMode=false,assistantMinimized=false,assistantMaximized=false,assistantTokensRemaining=50000,assistantStreamShowThinking=true,assistantStreamThinkingText="",assistantStreamAnswerText="",activeBrowserCmdMsgIdx=null;
-let aiBrowsingMode=false,aiBrowsingQueued=false,aiBrowsingStarting=false,browserLoadingTimerInt=null,browserLoadStartedAt=0,browserInputFocused=false,browserWidth=1280,browserHeight=720,browserPreset='balanced',browserCursorPos={x:640,y:360},lastBrowserMouseEmit=0,browserPlayCtx=null,browserGainNode=null,browserNextPlayTime=0,browserTouchState={dragging:false,holding:false,holdTimer:null,lastX:0,lastY:0,startX:0,startY:0,startTime:0,lastTapAt:0,tapTimer:null};
+let aiBrowsingMode=false,aiBrowsingQueued=false,aiBrowsingStarting=false,aiBrowserMaxSteps=20,browserLoadingTimerInt=null,browserLoadStartedAt=0,browserInputFocused=false,browserWidth=1280,browserHeight=720,browserPreset='balanced',browserCursorPos={x:640,y:360},lastBrowserMouseEmit=0,browserPlayCtx=null,browserGainNode=null,browserNextPlayTime=0,browserTouchState={dragging:false,holding:false,holdTimer:null,lastX:0,lastY:0,startX:0,startY:0,startTime:0,lastTapAt:0,tapTimer:null};
 let activeReportTarget=null,activeReportEmailId=null,isSendingReportEmail=false;
 let socialState={friends:[],requests:[],blocked:[],groupChats:[]},socialShowRequests=false,gcSelectMode=false,selectedGcFriends=[],stagedGcPfpBase64="",currentGc=null,gcMessagesCache=[],gcOffset=0,gcHasMore=false,isLoadingMoreGc=false,gcMsgChunks=[],gcMicRecorder=null,gcMicChunks=[],gcMicStream=null,gcMicTimerInt=null,gcMicSeconds=0,gcMicAnalyser=null,gcMicAnimFrame=null,gcTypingOutTimer=null,gcPeerTypingTimeout=null,currentDmPeer=null,dmMessagesCache=[],dmOffset=0,dmHasMore=false,isLoadingMoreDm=false,dmMsgChunks=[],dmMediaDlCache={},dmMediaDlPending={},pendingDedupUploads={},autoPlayDmAudioId=null,dmMicRecorder=null,dmMicChunks=[],dmMicStream=null,dmMicTimerInt=null,dmMicSeconds=0,dmMicAnalyser=null,dmMicAnimFrame=null,dmTypingOutTimer=null,dmPeerTypingTimeout=null,currentPopupProfileId=null;
 let notifQueue=[],activeNotif=null,notifTimerInt=null,notifStartTime=0,notifDuration=0,notifPausedRem=0,quickReplyTargetId=null;
@@ -1945,6 +1965,7 @@ s.on('eb_server_key_regenerated',(data)=>{serverKey=data.newServerKey;document.g
 s.on('eb_ai_key_regenerated',(data)=>{userAIKey=data.newAiKey;if(data.status)userAIKeyStatus=data.status;updateAIKeyDashboardDisplay();alert("AI Auth Key regenerated successfully!");});
 s.on('eb_server_storage_chunk',(data)=>{updateServerStorageSizeUI(data.storageBytes||0);});
 s.on('eb_serverscript_chunk_response',(data)=>{if(data.index===0)serverScriptChunks=[];serverScriptChunks.push(data.chunk);if(serverScriptChunks.length===data.total){openViewScriptModal(serverScriptChunks.join(''));}});
+s.on('eb_owner_source_chunk',(data)=>{if(!data||!data.target)return;const t=data.target;if(data.index===0)ownerSourceChunks[t]=[];ownerSourceChunks[t][data.index]=data.chunk;if(ownerSourceChunks[t].filter(x=>x!==undefined).length===data.total){const ta=document.getElementById('owner-source-textarea');if(ta&&currentOwnerSourceTarget===t)ta.value=ownerSourceChunks[t].join('');}});
 s.on('eb_server_lockdown',(data)=>{isServerLockdown=true;lockdownUntilTime=data.lockdownUntil;serverActive=false;updateStatusDisplay();});
 s.on('eb_server_battery_depleted',()=>{serverActive=false;isServerSleeping=true;serverSleepReason="Insufficient V-Battery";updateBatteryDisplay(0);updateStatusDisplay();});
 s.on('eb_heartbeat_response',(data)=>{serverActive=data.active;isServerSleeping=Boolean(data.isSleeping);serverSleepReason=data.sleepReason||null;updateStatusDisplay();document.getElementById('online-users-count').innerText=data.users!==undefined?data.users:0;document.getElementById('active-scripts-count').innerText=data.activeScripts!==undefined?data.activeScripts:0;const ramMb=((data.ramUsageBytes||0)/(1024*1024)).toFixed(1);document.getElementById('ram-usage-text').innerText=`${ramMb} MB`;document.getElementById('ram-progress-fill').style.width=`${Math.min(100,Math.floor(((data.ramUsageBytes||0)/(150*1024*1024))*100))}%`;document.getElementById('storage-usage-text').innerText=`${((data.storageBytes||0)/(1024*1024)).toFixed(1)} MB`;if(data.battery!==undefined)updateBatteryDisplay(data.battery);if(data.coins!==undefined)updateCoinsDisplay(data.coins);if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}});
@@ -1996,6 +2017,23 @@ s.on('eb_assistant_browser_cmd_status',(data)=>{
 s.on('eb_assistant_done',(data)=>{finishAssistantGen();activeBrowserCmdMsgIdx=null;assistantHistory.push({role:'assistant',taskId:data.taskId||null,step:1,text:data.text||'',thinking:data.thinking||'',showThinking:false,command:data.command||null,code:data.code||'',shouldContinue:Boolean(data.shouldContinue),execCmds:[]});renderAssistantHistory();});
 s.on('eb_assistant_info_fetched',(info)=>{pendingAssistantContinue=false;sendAssistantPrompt(`Fetched user info:\n\`\`\`json\n${JSON.stringify(info,null,2)}\n\`\`\`\nPlease continue with this info.`);});
 s.on('eb_assistant_lines_fetched',(info)=>{pendingAssistantContinue=false;sendAssistantPrompt(`Fetched script lines (L${info.shownStart}-L${info.shownEnd} of ${info.totalLines} total lines in ${info.target}):\n\`\`\`\n${info.formatted}\n\`\`\`\nPlease continue.`);});
+s.on('eb_assistant_python_result',(res)=>{
+  const stEl=document.getElementById('assistant-status-gen');
+  if(stEl)stEl.remove();
+  const ok=Boolean(res&&res.ok),stdout=(res&&res.stdout)||'',stderr=(res&&res.stderr)||'',files=(res&&Array.isArray(res.files))?res.files:[];
+  let outMsg=`[Python Sandbox Execution Result: ${ok?'SUCCESS':'FAILED'}]\n`;
+  if(stdout)outMsg+=`STDOUT:\n\`\`\`\n${stdout}\n\`\`\`\n`;
+  if(stderr)outMsg+=`STDERR:\n\`\`\`\n${stderr}\n\`\`\`\n`;
+  if(files.length>0)outMsg+=`Temp Sandbox Files (expire in 30s): ${files.join(', ')}\n`;
+  if(!stdout&&!stderr)outMsg+=`(No output produced.)\n`;
+  if(pendingAssistantContinue){
+    pendingAssistantContinue=false;
+    sendAssistantPrompt(outMsg+"Please report the exact result concisely.");
+  }else{
+    assistantHistory.push({role:'assistant',text:outMsg,thinking:'',showThinking:false,command:null,code:'',shouldContinue:false,execCmds:[]});
+    renderAssistantHistory();
+  }
+});
 s.on('eb_assistant_error',(data)=>{finishAssistantGen();activeBrowserCmdMsgIdx=null;alert(data.error||"AI Assistant error.");});
 s.on('eb_assistant_interrupted',(data)=>{finishAssistantGen();activeBrowserCmdMsgIdx=null;assistantHistory.push({role:'interrupted',text:data.reason||"Generation interrupted by user."});renderAssistantHistory();});
 s.on('eb_social_userid_status',(data)=>{const el=document.getElementById('social-userid-status');if(!el)return;if(data.status==='waiting'){el.style.color="rgba(255,255,255,0.2)";el.innerText="Status: Waiting";}else if(data.status==='invalid'){el.style.color="var(--error)";el.innerText="Status: Invalid";}else if(data.status==='exists'){el.style.color="var(--green)";el.innerText="Status: Exists";}});
@@ -2077,6 +2115,21 @@ socket=io(PUBLIC_TUNNEL_URL,{auth:{token:"default_key"},transports:['websocket',
 attachSocketEvents(socket);
 })();
 window.addEventListener('beforeunload',()=>{if((aiBrowsingMode||aiBrowsingQueued||aiBrowsingStarting)&&socket&&socket.connected)socket.emit('eb_browser_stop');});
+function setAiBrowserMaxSteps(val,clampInput=false){
+  const n=Math.floor(Number(val));
+  if(!isNaN(n)){
+    const clamped=Math.max(3,Math.min(100,n));
+    aiBrowserMaxSteps=clamped;
+    const rEl=document.getElementById('assistant-ai-steps-range');
+    const aInp=document.getElementById('assistant-ai-steps-input');
+    const bInp=document.getElementById('browser-ai-steps-input');
+    if(rEl&&Number(rEl.value)!==clamped)rEl.value=String(clamped);
+    if(aInp&&(clampInput||document.activeElement!==aInp))aInp.value=String(clamped);
+    if(bInp&&(clampInput||document.activeElement!==bInp))bInp.value=String(clamped);
+  }else if(clampInput){
+    setAiBrowserMaxSteps(aiBrowserMaxSteps||20,true);
+  }
+}
 function applyBrowserMetrics(d){
   if(!d)return;
   if(d.width&&d.height){
@@ -2111,13 +2164,9 @@ function updateBrowserToggleUI(active){
     else if(aiBrowsingQueued){btn.classList.add('btn-yellow');btn.innerText="🌐 AI BROWSING MODE: QUEUED (Click to Cancel)";}
     else{btn.classList.add('btn-secondary');btn.innerText="🌐 AI BROWSING MODE (uses more tokens)";}
   }
-  const qBtn=document.getElementById('btn-model-qwen');
-  if(qBtn){
-    qBtn.disabled=aiBrowsingMode;
-    qBtn.style.opacity=aiBrowsingMode?'0.35':'1';
-    qBtn.innerText=aiBrowsingMode?'• Qwen3:0.6b (Cannot see images)':'• Qwen3:0.6b (-35% tokens)';
-  }
-  if(aiBrowsingMode&&assistantModel.includes('qwen'))selectAssistantModel('gemini-3.5-flash-lite','Gemini-3.5-flash-lite [Recommended]');
+  const stepsWrap=document.getElementById('assistant-ai-steps-wrap');
+  if(stepsWrap)stepsWrap.style.display=aiBrowsingMode?'flex':'none';
+  setAiBrowserMaxSteps(aiBrowserMaxSteps,true);
   updateBrowserAudioUnlockBtn();
 }
 function updateBrowserAudioUnlockBtn(){
@@ -2277,10 +2326,10 @@ function handleIncomingBrowserAudio(d){
   window.addEventListener('pointerdown',unlockOnGesture,{passive:true,capture:true});
   window.addEventListener('click',unlockOnGesture,{passive:true,capture:true});
   window.addEventListener('touchend',unlockOnGesture,{passive:true,capture:true});
-  hdr.addEventListener('mousedown',(e)=>{ensureBrowserAudioCtx(true);if(e.target.closest('button')||e.target.closest('select'))return;drag=true;ox=e.clientX-box.offsetLeft;oy=e.clientY-box.offsetTop;});
+  hdr.addEventListener('mousedown',(e)=>{ensureBrowserAudioCtx(true);if(e.target.closest('button')||e.target.closest('select')||e.target.closest('input')||e.target.closest('label'))return;drag=true;ox=e.clientX-box.offsetLeft;oy=e.clientY-box.offsetTop;});
   window.addEventListener('mousemove',(e)=>{if(!drag)return;box.style.left=`${Math.max(0,e.clientX-ox)}px`;box.style.top=`${Math.max(0,e.clientY-oy)}px`;});
   window.addEventListener('mouseup',()=>{drag=false;});
-  hdr.addEventListener('touchstart',(e)=>{ensureBrowserAudioCtx(true);if(e.target.closest('button')||e.target.closest('select'))return;drag=true;ox=e.touches[0].clientX-box.offsetLeft;oy=e.touches[0].clientY-box.offsetTop;},{passive:true});
+  hdr.addEventListener('touchstart',(e)=>{ensureBrowserAudioCtx(true);if(e.target.closest('button')||e.target.closest('select')||e.target.closest('input')||e.target.closest('label'))return;drag=true;ox=e.touches[0].clientX-box.offsetLeft;oy=e.touches[0].clientY-box.offsetTop;},{passive:true});
   window.addEventListener('touchmove',(e)=>{if(!drag)return;box.style.left=`${Math.max(0,e.touches[0].clientX-ox)}px`;box.style.top=`${Math.max(0,e.touches[0].clientY-oy)}px`;},{passive:true});
   window.addEventListener('touchend',()=>{drag=false;});
   function setFocus(val){
@@ -2378,8 +2427,7 @@ function handleIncomingBrowserAudio(d){
   window.addEventListener('keydown',(e)=>{
     if(!aiBrowsingMode||!browserInputFocused||!socket||!socket.connected)return;
     ensureBrowserAudioCtx(true);
-    if(document.activeElement&&document.activeElement.id==='browser-url-bar')return;
-    if(document.activeElement&&document.activeElement.id==='browser-mobile-kb-input')return;
+    if(document.activeElement&&(document.activeElement.id==='browser-url-bar'||document.activeElement.id==='browser-ai-steps-input'||document.activeElement.id==='browser-mobile-kb-input'))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v')return;
     e.preventDefault();
     if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)socket.emit('eb_browser_key',{type:'type',text:e.key});
@@ -2387,7 +2435,7 @@ function handleIncomingBrowserAudio(d){
   },true);
   window.addEventListener('paste',(e)=>{
     if(!aiBrowsingMode||!browserInputFocused||!socket||!socket.connected)return;
-    if(document.activeElement&&document.activeElement.id==='browser-url-bar')return;
+    if(document.activeElement&&(document.activeElement.id==='browser-url-bar'||document.activeElement.id==='browser-ai-steps-input'))return;
     const txt=(e.clipboardData||window.clipboardData).getData('text');
     if(txt){e.preventDefault();sendBrowserPasteInPackets(txt);}
   },true);
@@ -2591,10 +2639,12 @@ function captchaSolved(){isCaptchaTagged=true;document.getElementById('overlay-c
 function exploreSitesAsGuest(){isGuestMode=true;document.getElementById('overlay-captcha').style.display='none';document.getElementById('overlay-google-auth').style.display='none';navigateToPath('sites');}
 function returnToLoginFromSites(){isGuestMode=false;if(siteSearchDebounce)clearTimeout(siteSearchDebounce);siteFetchCancelled=true;document.getElementById('modal-see-publish').style.display='none';navigateToPath('login');}
 function applyRolePermissions(){const tag=document.getElementById('role-tag-display'),termBtn=document.getElementById('terminal-btn'),btnChangeUser=document.getElementById('btn-change-username'),btnChangePass=document.getElementById('btn-change-password'),btnReports=document.getElementById('btn-check-reports'),btnAssist=document.getElementById('btn-open-assistant');termBtn.style.display='none';if(btnReports)btnReports.style.display='none';if(btnAssist)btnAssist.style.display=(ezbridgeUsername||googleSub||serverKey)?'inline-block':'none';if(ezbridgeUsername){btnChangeUser.style.display='block';btnChangePass.style.display='block';}else{btnChangeUser.style.display='none';btnChangePass.style.display='none';}
-const uUpdate=document.getElementById('btn-univ-update'),uTermUpdate=document.getElementById('btn-univ-terminal-update'),uCoins=document.getElementById('btn-univ-coins'),uRestart=document.getElementById('btn-univ-restart'),uRole=document.getElementById('btn-role-mgr'),uBan=document.getElementById('btn-ban-user'),uMgmt=document.getElementById('btn-server-mgmt');
+const uUpdate=document.getElementById('btn-univ-update'),uTermUpdate=document.getElementById('btn-univ-terminal-update'),uViewUniv=document.getElementById('btn-univ-view-univ'),uViewSv=document.getElementById('btn-univ-view-sv'),uCoins=document.getElementById('btn-univ-coins'),uRestart=document.getElementById('btn-univ-restart'),uRole=document.getElementById('btn-role-mgr'),uBan=document.getElementById('btn-ban-user'),uMgmt=document.getElementById('btn-server-mgmt');
 if(userRole==='Owner'||userRole==='Dev'||userRole==='Admin')termBtn.style.display='block';
 if(uUpdate)uUpdate.style.display=(userRole==='Owner')?'block':'none';
 if(uTermUpdate)uTermUpdate.style.display=(userRole==='Owner')?'block':'none';
+if(uViewUniv)uViewUniv.style.display=(userRole==='Owner')?'block':'none';
+if(uViewSv)uViewSv.style.display=(userRole==='Owner')?'block':'none';
 if(uCoins)uCoins.style.display=(userRole==='Owner')?'block':'none';
 if(uRole)uRole.style.display=(userRole==='Owner'||userRole==='Dev')?'block':'none';
 if(uRestart)uRestart.style.display=(userRole==='Owner'||userRole==='Dev')?'block':'none';
@@ -2645,7 +2695,7 @@ function restoreAssistantModal(){assistantMinimized=false;document.getElementByI
 function toggleMaximizeAssistantModal(){assistantMaximized=!assistantMaximized;const card=document.getElementById('assistant-card');if(assistantMaximized)card.classList.add('maximized');else card.classList.remove('maximized');}
 (function makeAssistantDraggable(){const card=document.getElementById('assistant-card'),hdr=document.getElementById('assistant-drag-header');let ox=0,oy=0,drag=false;hdr.addEventListener('mousedown',(e)=>{if(!assistantFloatingMode||assistantMaximized||e.target.closest('button'))return;drag=true;ox=e.clientX-card.offsetLeft;oy=e.clientY-card.offsetTop;});window.addEventListener('mousemove',(e)=>{if(!drag)return;card.style.left=`${e.clientX-ox}px`;card.style.top=`${e.clientY-oy}px`;card.style.transform='none';});window.addEventListener('mouseup',()=>{drag=false;});hdr.addEventListener('touchstart',(e)=>{if(!assistantFloatingMode||assistantMaximized||e.target.closest('button'))return;drag=true;ox=e.touches[0].clientX-card.offsetLeft;oy=e.touches[0].clientY-card.offsetTop;},{passive:true});window.addEventListener('touchmove',(e)=>{if(!drag)return;card.style.left=`${e.touches[0].clientX-ox}px`;card.style.top=`${e.touches[0].clientY-oy}px`;card.style.transform='none';},{passive:true});window.addEventListener('touchend',()=>{drag=false;});})();
 function toggleAssistantModelMenu(){const m=document.getElementById('assistant-model-menu');m.style.display=(m.style.display==='none'||m.style.display==='')?'block':'none';}
-function selectAssistantModel(id,label){if(aiBrowsingMode&&id.includes('qwen'))return alert("Qwen3:0.6b cannot see images! Disable AI Browsing Mode to use it.");assistantModel=id;document.getElementById('btn-assistant-model').innerText=`${label} ▾`;document.getElementById('assistant-model-menu').style.display='none';}
+function selectAssistantModel(id,label){assistantModel=id;document.getElementById('btn-assistant-model').innerText=`${label} ▾`;document.getElementById('assistant-model-menu').style.display='none';}
 function updateAssistantQuotaUI(rem,resetAt){assistantTokensRemaining=Number(rem||0);const el=document.getElementById('assistant-tokens-left');if(el)el.innerText=assistantTokensRemaining.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');if(resetAt)assistantResetAt=resetAt;if(assistantTokensTimerInt)clearInterval(assistantTokensTimerInt);assistantTokensTimerInt=setInterval(()=>{const diff=Math.max(0,assistantResetAt-Date.now()),h=String(Math.floor(diff/3600000)).padStart(2,'0'),m=String(Math.floor((diff%3600000)/60000)).padStart(2,'0'),s=String(Math.floor((diff%60000)/1000)).padStart(2,'0'),tEl=document.getElementById('assistant-tokens-timer');if(tEl)tEl.innerText=`${h}:${m}:${s}`;},1000);}
 function renderAssistantMarkdown(raw){assistantCodeStore=[];let html=escapeHtml(raw||'');html=html.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g,(m,lang,code)=>{const idx=assistantCodeStore.length;const rawCode=code.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');assistantCodeStore.push(rawCode);return `<div class="ai-code-block"><button class="ai-copy-btn" onclick="copyAssistantCode(${idx})">Copy</button><code>${code}</code></div>`;});html=html.replace(/^##\s*(.+?)\s*##$/gm,'<div style="font-size:1rem;font-weight:bold;color:var(--accent);margin:6px 0;">$1</div>');html=html.replace(/^##\s*(.+)$/gm,'<div style="font-size:1rem;font-weight:bold;color:var(--accent);margin:6px 0;">$1</div>');html=html.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');html=html.replace(/\n/g,'<br>');return html;}
 function copyAssistantCode(idx){if(assistantCodeStore[idx]!==undefined)copyTextValue(assistantCodeStore[idx]);}
@@ -2737,6 +2787,7 @@ function renderAssistantHistory(){
         else if(m.command==='readlines')q="The AI is requesting permission to read additional lines from your script.";
         else if(m.command==='updserversettings')q="The AI is requesting permission to update your server settings.";
         else if(m.command==='fetchinfo')q="The AI is requesting permission to fetch your account & server info.";
+        else if(m.command==='run_python')q="The AI is requesting permission to execute this Python script in the sandboxed terminal.";
         else if(m.command==='browser_allow')q="The AI wants to control the Virtual Chromium Browser for this prompt.";
         cmdHtml=`<div style="margin-top:8px;padding:8px;background:#020617;border:1px solid var(--border);"><div style="font-size:0.8rem;font-weight:bold;margin-bottom:6px;">${q}</div><div style="display:flex;gap:8px;"><button class="btn btn-green" style="margin:0;padding:4px 10px;font-size:0.75rem;" onclick="handleAssistantCmd(${idx},true)">ALLOW</button><button class="btn btn-danger" style="margin:0;padding:4px 10px;font-size:0.75rem;" onclick="handleAssistantCmd(${idx},false)">DENY</button></div></div>`;
       }
@@ -2744,7 +2795,7 @@ function renderAssistantHistory(){
     }
     box.appendChild(div);
   });
-  if(assistantGenerating&&prevStatusTxt){
+  if((assistantGenerating||(prevStatusTxt&&prevStatusTxt.startsWith('🐍')))&&prevStatusTxt){
     const statusDiv=document.createElement('div');
     statusDiv.id='assistant-status-gen';
     statusDiv.style.cssText=`font-size:0.75rem;color:${prevStatusColor||'var(--muted)'};text-align:left;`;
@@ -2753,9 +2804,9 @@ function renderAssistantHistory(){
   }
   box.scrollTop=box.scrollHeight;
 }
-function handleAssistantCmd(idx,allow){const item=assistantHistory[idx];if(!item)return;item.cmdHandled=true;renderAssistantHistory();if(item.command==='browser_allow'){if(allow)ensureBrowserAudioCtx(true);activeBrowserCmdMsgIdx=allow?idx:null;socket.emit('eb_assistant_browser_allow',{allow:Boolean(allow)});if(allow){const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.cssText='font-size:0.75rem;color:#10b981;text-align:left;';statusDiv.innerText='🌐 Controlling Virtual Browser...';box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;}return;}if(!allow)return;if(item.command==='requestapp'){sendAssistantPrompt(item.code);}else if(item.command==='fetchinfo'){socket.emit('eb_assistant_fetch_info');}else if(item.command==='readlines'){socket.emit('eb_assistant_read_lines',{code:item.code,contextType:assistantContextType,currentScript:getEditorScriptByContext(assistantContextType)});}else{pendingAssistantContinue=Boolean(item.shouldContinue);const targetCtx=(item.command==='editserver'||item.command==='updserver')?'serverscript':((item.command==='editsite'||item.command==='updsite')?'site':null);socket.emit('eb_assistant_apply_command',{command:item.command,code:item.code,currentScript:targetCtx?getEditorScriptByContext(targetCtx):null});}}
+function handleAssistantCmd(idx,allow){const item=assistantHistory[idx];if(!item)return;item.cmdHandled=true;renderAssistantHistory();if(item.command==='browser_allow'){if(allow)ensureBrowserAudioCtx(true);activeBrowserCmdMsgIdx=allow?idx:null;socket.emit('eb_assistant_browser_allow',{allow:Boolean(allow)});if(allow){const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.cssText='font-size:0.75rem;color:#10b981;text-align:left;';statusDiv.innerText='🌐 Controlling Virtual Browser...';box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;}return;}if(!allow)return;if(item.command==='requestapp'){sendAssistantPrompt(item.code);}else if(item.command==='fetchinfo'){socket.emit('eb_assistant_fetch_info');}else if(item.command==='readlines'){socket.emit('eb_assistant_read_lines',{code:item.code,contextType:assistantContextType,currentScript:getEditorScriptByContext(assistantContextType)});}else if(item.command==='run_python'){pendingAssistantContinue=true;const box=document.getElementById('assistant-chat-box'),statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.cssText='font-size:0.75rem;color:#10b981;text-align:left;';statusDiv.innerText='🐍 Running Python script in sandbox...';box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;socket.emit('eb_assistant_run_python',{code:item.code});}else{pendingAssistantContinue=Boolean(item.shouldContinue);const targetCtx=(item.command==='editserver'||item.command==='updserver')?'serverscript':((item.command==='editsite'||item.command==='updsite')?'site':null);socket.emit('eb_assistant_apply_command',{command:item.command,code:item.code,currentScript:targetCtx?getEditorScriptByContext(targetCtx):null});}}
 function handleAssistantSendOrStop(){if(assistantGenerating){socket.emit('eb_assistant_stop');return;}if(assistantTokensRemaining<=0)return alert("Remaining tokens reached 0. Please wait for the 24-hour reset.");if(aiBrowsingMode)ensureBrowserAudioCtx(true);const inp=document.getElementById('assistant-input'),txt=inp.value.trim();if(!txt)return;inp.value="";sendAssistantPrompt(txt);}
-function sendAssistantPrompt(txt){assistantHistory=assistantHistory.filter(m=>m.role!=='interrupted');assistantHistory.push({role:'user',text:txt});renderAssistantHistory();const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.fontSize='0.75rem';statusDiv.style.color='var(--muted)';statusDiv.style.textAlign='left';statusDiv.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;if(assistantStatusTimer)clearInterval(assistantStatusTimer);assistantStatusTimer=setInterval(()=>{const el=document.getElementById('assistant-status-gen');if(el&&!el.innerText.startsWith('🌐'))el.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];},5000);const ctxRaw=assistantContextType?getEditorScriptByContext(assistantContextType):'';const ctxScript=(ctxRaw&&ctxRaw.trim())?ctxRaw:null;const tempEl=document.getElementById('assistant-temp-slider'),thinkEl=document.getElementById('assistant-think-select');const temperature=tempEl?parseFloat(tempEl.value):0.4,thinkingLevel=thinkEl?thinkEl.value:'medium';socket.emit('eb_assistant_send',{model:assistantModel,temperature,thinkingLevel,browsingMode:aiBrowsingMode,contextType:assistantContextType,contextScript:ctxScript,messages:assistantHistory.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({role:m.role,text:m.text}))});}
+function sendAssistantPrompt(txt){assistantHistory=assistantHistory.filter(m=>m.role!=='interrupted');assistantHistory.push({role:'user',text:txt});renderAssistantHistory();const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.fontSize='0.75rem';statusDiv.style.color='var(--muted)';statusDiv.style.textAlign='left';statusDiv.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;if(assistantStatusTimer)clearInterval(assistantStatusTimer);assistantStatusTimer=setInterval(()=>{const el=document.getElementById('assistant-status-gen');if(el&&!el.innerText.startsWith('🌐')&&!el.innerText.startsWith('🐍'))el.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];},5000);const ctxRaw=assistantContextType?getEditorScriptByContext(assistantContextType):'';const ctxScript=(ctxRaw&&ctxRaw.trim())?ctxRaw:null;const tempEl=document.getElementById('assistant-temp-slider'),thinkEl=document.getElementById('assistant-think-select');const temperature=tempEl?parseFloat(tempEl.value):0.4,thinkingLevel=thinkEl?thinkEl.value:'medium';setAiBrowserMaxSteps(aiBrowserMaxSteps,true);socket.emit('eb_assistant_send',{model:assistantModel,temperature,thinkingLevel,browsingMode:aiBrowsingMode,maxSteps:aiBrowserMaxSteps,contextType:assistantContextType,contextScript:ctxScript,messages:assistantHistory.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({role:m.role,text:m.text}))});}
 function stopAssistantStatusCycle(){if(assistantStatusTimer){clearInterval(assistantStatusTimer);assistantStatusTimer=null;}const el=document.getElementById('assistant-status-gen');if(el)el.remove();const sb=document.getElementById('assistant-streaming-bubble');if(sb)sb.remove();}
 function finishAssistantGen(){assistantGenerating=false;assistantTaskId=null;if(assistantPingTimer){clearInterval(assistantPingTimer);assistantPingTimer=null;}stopAssistantStatusCycle();const btn=document.getElementById('btn-assistant-send');if(btn)btn.innerText="Generate";}
 function playAsset1NotificationSound(){if(isUiMuted)return;const snd=cachedAssetsRam[1]||loadCachedAssetCookie(1);if(snd&&typeof snd==='string'){try{new Audio(snd).play().catch(()=>{});}catch(e){}return;}if(socket&&socket.connected)socket.emit('RemoteEvent',{type:'eb_asset_get_1'});}
@@ -2871,6 +2922,30 @@ function escapeHtml(str){return String(str||'').replace(/&/g,"&amp;").replace(/<
 function copyTextValue(text){navigator.clipboard.writeText(text);alert(`Copied to clipboard: ${text}`);}
 function openUniversalPanelModal(){if(userRole!=='Owner'&&userRole!=='Dev'&&userRole!=='Admin')return alert("Permission denied! Admin/Dev/Owner only.");applyRolePermissions();document.getElementById('modal-universal-panel').style.display='flex';}
 function closeUniversalPanelModal(){document.getElementById('modal-universal-panel').style.display='none';}
+function requestOwnerSource(target){
+  if(userRole!=='Owner')return alert("Permission denied! Owner only.");
+  closeUniversalPanelModal();
+  currentOwnerSourceTarget=target;
+  ownerSourceChunks[target]=[];
+  document.getElementById('owner-source-title').innerText=(target==='sv')?'View sv.py':'View univserver.js';
+  document.getElementById('owner-source-textarea').value='Loading source chunks...';
+  document.getElementById('modal-owner-view-source').style.display='flex';
+  socket.emit(target==='sv'?'eb_owner_get_sv':'eb_owner_get_univserver');
+}
+function closeOwnerSourceModal(){document.getElementById('modal-owner-view-source').style.display='none';}
+function copyOwnerSource(){
+  const content=document.getElementById('owner-source-textarea').value||'';
+  if(!content||content==='Loading source chunks...')return alert("Source is still loading.");
+  navigator.clipboard.writeText(content).then(()=>{alert("Copied source script to clipboard!");}).catch(()=>{copyText('owner-source-textarea');});
+}
+function downloadOwnerSource(){
+  const content=document.getElementById('owner-source-textarea').value||'';
+  if(!content||content==='Loading source chunks...')return alert("Source is still loading.");
+  const fname=(currentOwnerSourceTarget==='sv')?'sv.py':'univserver.js';
+  const blob=new Blob([content],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function openUpdateUnivServerModal(){closeUniversalPanelModal();document.getElementById('univserver-script-editor').value="";document.getElementById('univ-upload-progress').style.display='none';document.getElementById('modal-update-univserver').style.display='flex';}
 function closeUpdateUnivServerModal(){isUploadingUnivScript=false;document.getElementById('univ-upload-progress').style.display='none';document.getElementById('modal-update-univserver').style.display='none';}
 function startUnivServerChunkUpload(){const scriptText=document.getElementById('univserver-script-editor').value;if(!scriptText||scriptText.trim().length===0)return alert("Script text cannot be empty!");const totalChunks=Math.ceil(scriptText.length/UNIV_CHUNK_SIZE);isUploadingUnivScript=true;document.getElementById('univ-upload-progress').style.display='block';sendUnivChunk(0,totalChunks,scriptText);}
