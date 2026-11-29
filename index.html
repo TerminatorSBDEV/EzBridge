@@ -1959,7 +1959,7 @@ s.on('eb_browser_tabs',(d)=>{
 s.on('eb_browser_frame',(d)=>{
   applyBrowserMetrics(d);
   const img=document.getElementById('browser-stream-img'),urlBar=document.getElementById('browser-url-bar');
-  if(img&&d.frame)img.src=d.frame;
+  if(img&&d.frame)queueBrowserFrame(d.frame);
   if(urlBar&&document.activeElement!==urlBar&&d.url)urlBar.value=d.url;
   if(d.cursor)browserCursorPos={x:d.cursor.x,y:d.cursor.y};
   if(Array.isArray(d.tabs))renderBrowserTabs(d.tabs);
@@ -2417,9 +2417,14 @@ function handleIncomingBrowserAudio(d){
     const pt=getBrowserImgCoords(e.clientX,e.clientY);
     if(!pt)return;
     browserCursorPos={x:pt.x,y:pt.y};
-    const now=Date.now();if(now-lastBrowserMouseEmit<33)return;
-    lastBrowserMouseEmit=now;
-    socket.emit('eb_browser_mouse',{type:'move',x:pt.x,y:pt.y});
+    sendBrowserMove(pt);
+  });
+  window.addEventListener('mousemove',(e)=>{
+    if(browserMouseBtn===null||!aiBrowsingMode||!socket||!socket.connected||vp.contains(e.target))return;
+    const pt=getBrowserImgCoords(e.clientX,e.clientY);
+    if(!pt)return;
+    browserCursorPos={x:pt.x,y:pt.y};
+    sendBrowserMove(pt);
   });
   vp.addEventListener('mousedown',(e)=>{
     if(!aiBrowsingMode||!socket||!socket.connected)return;
@@ -2427,14 +2432,21 @@ function handleIncomingBrowserAudio(d){
     e.preventDefault();setFocus(true);
     const pt=getBrowserImgCoords(e.clientX,e.clientY);if(!pt)return;
     browserCursorPos={x:pt.x,y:pt.y};
+    if(browserMoveRaf){cancelAnimationFrame(browserMoveRaf);browserMoveRaf=0;browserMoveLast=null;}
+    browserMouseBtn=e.button===2?2:0;
     socket.emit('eb_browser_mouse',{type:'down',x:pt.x,y:pt.y,button:e.button===2?'right':'left'});
   });
-  vp.addEventListener('mouseup',(e)=>{
-    if(!aiBrowsingMode||!socket||!socket.connected)return;
-    const pt=getBrowserImgCoords(e.clientX,e.clientY);if(!pt)return;
-    browserCursorPos={x:pt.x,y:pt.y};
-    socket.emit('eb_browser_mouse',{type:'up',x:pt.x,y:pt.y,button:e.button===2?'right':'left'});
-  });
+  function endBrowserDrag(clientX,clientY){
+    if(browserMouseBtn===null)return;
+    const btn=browserMouseBtn;browserMouseBtn=null;
+    if(browserMoveRaf){cancelAnimationFrame(browserMoveRaf);browserMoveRaf=0;browserMoveLast=null;}
+    if(!socket||!socket.connected)return;
+    const pt=(clientX!==undefined)?getBrowserImgCoords(clientX,clientY):null,p=pt||browserCursorPos;
+    browserCursorPos={x:p.x,y:p.y};
+    socket.emit('eb_browser_mouse',{type:'up',x:p.x,y:p.y,button:btn===2?'right':'left'});
+  }
+  window.addEventListener('mouseup',(e)=>{endBrowserDrag(e.clientX,e.clientY);},true);
+  window.addEventListener('blur',()=>{endBrowserDrag();});
   vp.addEventListener('contextmenu',(e)=>{e.preventDefault();});
   vp.addEventListener('wheel',(e)=>{
     if(!aiBrowsingMode||!socket||!socket.connected)return;
@@ -3977,6 +3989,54 @@ function toggleAiBrowsingMode(forceState){
     updateBrowserAudioUnlockBtn();
     if(socket&&socket.connected)socket.emit('eb_browser_stop');
   }
+}
+
+/* ---------- virtual browser: stream + cursor helpers ---------- */
+let browserMouseBtn=null,browserMoveRaf=0,browserMoveLast=null,pendingBrowserFrame=null,browserFrameRaf=0,lastBrowserTabsSig='';
+function flushBrowserMove(){
+  browserMoveRaf=0;
+  if(!browserMoveLast||!socket||!socket.connected){browserMoveLast=null;return;}
+  const p=browserMoveLast;browserMoveLast=null;lastBrowserMouseEmit=Date.now();
+  const payload={type:'move',x:p.x,y:p.y};
+  if(browserMouseBtn!==null)socket.emit('eb_browser_mouse',payload);else socket.volatile.emit('eb_browser_mouse',payload);
+}
+function sendBrowserMove(pt){
+  browserMoveLast={x:pt.x,y:pt.y};
+  if(!browserMoveRaf)browserMoveRaf=requestAnimationFrame(flushBrowserMove);
+}
+function queueBrowserFrame(src){
+  pendingBrowserFrame=src;
+  if(browserFrameRaf)return;
+  browserFrameRaf=requestAnimationFrame(()=>{
+    browserFrameRaf=0;
+    const img=document.getElementById('browser-stream-img');
+    if(img&&pendingBrowserFrame){img.src=pendingBrowserFrame;}
+    pendingBrowserFrame=null;
+  });
+}
+/* tabs bar: rebuilt only when tabs really change, the "+" button is created once and never destroyed (that is what made it flicker) */
+function renderBrowserTabs(tabs){
+  const bar=document.getElementById('browser-tabs-bar');if(!bar||!Array.isArray(tabs))return;
+  const sig=JSON.stringify(tabs.map(t=>[t.index,t.active?1:0,t.url||'']));
+  let add=document.getElementById('browser-add-tab-btn');
+  if(!add){
+    add=document.createElement('button');add.id='browser-add-tab-btn';add.className='btn-icon';
+    add.style.cssText='padding:1px 7px;font-size:0.75rem;flex-shrink:0;';add.innerText='+';
+    add.onclick=()=>browserNav('newtab');
+  }
+  if(sig===lastBrowserTabsSig&&add.parentNode===bar)return;
+  lastBrowserTabsSig=sig;
+  Array.from(bar.children).forEach(c=>{if(c!==add)c.remove();});
+  tabs.forEach(t=>{
+    const pill=document.createElement('div');
+    pill.className='browser-tab-pill'+(t.active?' active':'');
+    let host='Tab '+(t.index+1);
+    try{if(t.url&&t.url.startsWith('http'))host=new URL(t.url).hostname;}catch(e){}
+    pill.innerHTML=`<span onclick="browserNav('switchtab',${t.index})" style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(host)}</span>${tabs.length>1?`<span onclick="event.stopPropagation();browserNav('closetab',${t.index})" style="color:#ef4444;font-weight:bold;padding:0 2px;">×</span>`:''}`;
+    bar.insertBefore(pill,add.parentNode===bar?add:null);
+  });
+  add.style.display=tabs.length<5?'':'none';
+  if(add.parentNode!==bar)bar.appendChild(add);
 }
 </script>
 </body>
