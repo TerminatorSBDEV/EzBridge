@@ -2098,8 +2098,8 @@ s.on('eb_assistant_browser_cmd_status',(data)=>{
   if(!targetMsg)return;
   if(!Array.isArray(targetMsg.execCmds))targetMsg.execCmds=[];
   const existing=targetMsg.execCmds.find(x=>x.cmdId===data.cmdId);
-  if(existing){existing.status=data.status;if(data.info!==undefined)existing.info=data.info;if(data.label)existing.label=data.label;}
-  else{targetMsg.execCmds.push({cmdId:data.cmdId,label:data.label||'Command',status:data.status||'pending',info:data.info||''});}
+  if(existing){existing.status=data.status;if(data.info!==undefined)existing.info=data.info;if(data.label)existing.label=data.label;if(data.cmd!==undefined)existing.cmd=data.cmd;}
+  else{targetMsg.execCmds.push({cmdId:data.cmdId,label:data.label||'Command',status:data.status||'pending',info:data.info||'',cmd:data.cmd,step:data.step});}
   renderAssistantHistory();
 });
 s.on('eb_assistant_done',(data)=>{finishAssistantGen();activeBrowserCmdMsgIdx=null;assistantHistory.push({role:'assistant',taskId:data.taskId||null,step:1,text:data.text||'',thinking:data.thinking||'',showThinking:false,command:data.command||null,code:data.code||'',shouldContinue:Boolean(data.shouldContinue),execCmds:[],pyCmds:[]});renderAssistantHistory();persistAssistantChat();flushQueuedLeftovers();});
@@ -2888,7 +2888,7 @@ function renderAssistantExecCmdsHtml(execCmds){
     if(st==='success')icon='<span style="color:#10b981;font-weight:900;font-size:0.9rem;flex-shrink:0;">✔</span>';
     else if(st==='error')icon='<span style="color:#ef4444;font-weight:900;font-size:0.9rem;flex-shrink:0;">✖</span>';
     const infoHtml=(c.info&&st!=='pending')?`<span style="color:${st==='error'?'#fca5a5':'var(--muted)'};font-size:0.68rem;margin-left:auto;word-break:break-word;">${escapeHtml(c.info)}</span>`:'';
-    return `<div class="ai-cmd-item ${st}">${icon}<span style="color:#e2e8f0;word-break:break-word;">${escapeHtml(c.label)}</span>${infoHtml}</div>`;
+    return `<div class="ai-cmd-item ${st}"${c.cmd?` title="${escapeHtml(JSON.stringify(c.cmd))}"`:''}>${icon}<span style="color:#e2e8f0;word-break:break-word;">${escapeHtml(c.label)}</span>${infoHtml}</div>`;
   }).join('')}</div>`;
 }
 function renderAssistantHistory(){
@@ -2941,7 +2941,7 @@ function renderAssistantHistory(){
 }
 function handleAssistantCmd(idx,allow){const item=assistantHistory[idx];if(!item)return;item.cmdHandled=true;renderAssistantHistory();if(item.command==='browser_allow'){if(allow)ensureBrowserAudioCtx(true);activeBrowserCmdMsgIdx=allow?idx:null;socket.emit('eb_assistant_browser_allow',{allow:Boolean(allow)});if(allow){const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.cssText='font-size:0.75rem;color:#10b981;text-align:left;';statusDiv.innerText='🌐 Controlling Virtual Browser...';box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;}return;}if(!allow)return;if(item.command==='requestapp'){sendAssistantPrompt(item.code);}else if(item.command==='fetchinfo'){socket.emit('eb_assistant_fetch_info');}else if(item.command==='readlines'){socket.emit('eb_assistant_read_lines',{code:item.code,contextType:assistantContextType,currentScript:getEditorScriptByContext(assistantContextType)});}else{pendingAssistantContinue=Boolean(item.shouldContinue);const targetCtx=(item.command==='editserver'||item.command==='updserver')?'serverscript':((item.command==='editsite'||item.command==='updsite')?'site':null);socket.emit('eb_assistant_apply_command',{command:item.command,code:item.code,currentScript:targetCtx?getEditorScriptByContext(targetCtx):null});}}
 function handleAssistantSendOrStop(){if(assistantGenerating){socket.emit('eb_assistant_stop');return;}if(assistantTokensRemaining<=0)return alert("Remaining tokens reached 0. Please wait for the 24-hour reset.");if(aiBrowsingMode)ensureBrowserAudioCtx(true);const inp=document.getElementById('assistant-input'),txt=inp.value.trim();if(!txt)return;inp.value="";sendAssistantPrompt(txt);}
-function sendAssistantPrompt(txt){assistantHistory=assistantHistory.filter(m=>m.role!=='interrupted');assistantHistory.push({role:'user',text:txt});renderAssistantHistory();if(!assistantChatId&&assistantHistory.filter(m=>m.role==='user').length===1)persistAssistantChat();const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.fontSize='0.75rem';statusDiv.style.color='var(--muted)';statusDiv.style.textAlign='left';statusDiv.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;if(assistantStatusTimer)clearInterval(assistantStatusTimer);assistantStatusTimer=setInterval(()=>{const el=document.getElementById('assistant-status-gen');if(el&&!el.innerText.startsWith('🌐'))el.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];},5000);const ctxRaw=assistantContextType?getEditorScriptByContext(assistantContextType):'';const ctxScript=(ctxRaw&&ctxRaw.trim())?ctxRaw:null;const tempEl=document.getElementById('assistant-temp-slider'),thinkEl=document.getElementById('assistant-think-select');const temperature=tempEl?parseFloat(tempEl.value):0.4,thinkingLevel=thinkEl?thinkEl.value:'medium';setAiBrowserMaxSteps(aiBrowserMaxSteps,true);socket.emit('eb_assistant_send',{model:assistantModel,temperature,thinkingLevel,browsingMode:aiBrowsingMode,maxSteps:aiBrowserMaxSteps,contextType:assistantContextType,contextScript:ctxScript,messages:assistantHistory.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({role:m.role,text:m.text}))});}
+function sendAssistantPrompt(txt){assistantHistory=assistantHistory.filter(m=>m.role!=='interrupted');assistantHistory.push({role:'user',text:txt});renderAssistantHistory();if(!assistantChatId&&assistantHistory.filter(m=>m.role==='user').length===1)persistAssistantChat();const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.fontSize='0.75rem';statusDiv.style.color='var(--muted)';statusDiv.style.textAlign='left';statusDiv.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;if(assistantStatusTimer)clearInterval(assistantStatusTimer);assistantStatusTimer=setInterval(()=>{const el=document.getElementById('assistant-status-gen');if(el&&!el.innerText.startsWith('🌐'))el.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];},5000);const ctxRaw=assistantContextType?getEditorScriptByContext(assistantContextType):'';const ctxScript=(ctxRaw&&ctxRaw.trim())?ctxRaw:null;const tempEl=document.getElementById('assistant-temp-slider'),thinkEl=document.getElementById('assistant-think-select');const temperature=tempEl?parseFloat(tempEl.value):0.4,thinkingLevel=thinkEl?thinkEl.value:'medium';setAiBrowserMaxSteps(aiBrowserMaxSteps,true);socket.emit('eb_assistant_send',{model:assistantModel,temperature,thinkingLevel,browsingMode:aiBrowsingMode,maxSteps:aiBrowserMaxSteps,contextType:assistantContextType,contextScript:ctxScript,messages:buildAssistantMessagesForSend()});}
 function stopAssistantStatusCycle(){if(assistantStatusTimer){clearInterval(assistantStatusTimer);assistantStatusTimer=null;}const el=document.getElementById('assistant-status-gen');if(el)el.remove();const sb=document.getElementById('assistant-streaming-bubble');if(sb)sb.remove();}
 function finishAssistantGen(){assistantGenerating=false;assistantTaskId=null;if(assistantPingTimer){clearInterval(assistantPingTimer);assistantPingTimer=null;}stopAssistantStatusCycle();syncPyCmdElapsedTimer();const btn=document.getElementById('btn-assistant-send');if(btn)btn.innerText="Generate";}
 function playAsset1NotificationSound(){if(isUiMuted)return;const snd=cachedAssetsRam[1]||loadCachedAssetCookie(1);if(snd&&typeof snd==='string'){try{new Audio(snd).play().catch(()=>{});}catch(e){}return;}if(socket&&socket.connected)socket.emit('RemoteEvent',{type:'eb_asset_get_1'});}
@@ -3880,7 +3880,7 @@ function getPersistableAssistantMessages(){
     const o={role:m.role,text:m.text,thinking:m.thinking||''};
     if(m.role==='assistant'){
       if(Array.isArray(m.pyCmds)&&m.pyCmds.length)o.pyCmds=m.pyCmds.map(c=>({cmdId:c.cmdId,status:c.status,statusText:c.statusText,elapsedSec:c.elapsedSec}));
-      if(Array.isArray(m.execCmds)&&m.execCmds.length)o.execCmds=m.execCmds.map(c=>({cmdId:c.cmdId,label:c.label,status:c.status,info:c.info}));
+      if(Array.isArray(m.execCmds)&&m.execCmds.length)o.execCmds=m.execCmds.map(c=>({cmdId:c.cmdId,label:c.label,status:c.status,info:c.info,cmd:c.cmd}));
     }
     return o;
   });
@@ -3940,7 +3940,7 @@ function attachAssistantExtraEvents(s){
   s.on('eb_assistant_chats_list',(d)=>{assistantChatsCache=(d&&d.chats)||[];renderAssistantChatsPanel(d&&d.usedBytes,d&&d.maxBytes);});
   s.on('eb_assistant_chat_data',(d)=>{
     assistantChatId=d.chatId;assistantQueuedLocal=[];
-    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||''})),cmdHandled:true}));
+    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||'',cmd:c.cmd})),cmdHandled:true}));
     const p=document.getElementById('assistant-chats-panel');if(p)p.style.display='none';
     renderAssistantHistory();
   });
@@ -4088,6 +4088,23 @@ function ebConfirm(title,message,confirmLabel,onConfirm){
 function deleteAssistantChat(id){
   const c=assistantChatsCache.find(x=>x.id===id);
   ebConfirm('Delete this chat?',c?`"${c.title}" will be permanently deleted.`:'This chat will be permanently deleted.','Delete',()=>{socket.emit('eb_assistant_chat_delete',{chatId:id});});
+}
+
+/* ---------- AI memory of the latest 30 executed commands ---------- */
+function buildAssistantMessagesForSend(){
+  const arr=assistantHistory.filter(m=>m.role==='user'||m.role==='assistant');
+  const out=arr.map(m=>({role:m.role,text:m.text}));
+  let left=30;
+  for(let i=arr.length-1;i>=0&&left>0;i--){
+    const m=arr[i];if(m.role!=='assistant')continue;
+    const py=Array.isArray(m.pyCmds)?m.pyCmds:[],ex=Array.isArray(m.execCmds)?m.execCmds:[];
+    if(!py.length&&!ex.length)continue;
+    const takeEx=ex.slice(-Math.min(ex.length,left));left-=takeEx.length;
+    const takePy=left>0?py.slice(-Math.min(py.length,left)):[];left-=takePy.length;
+    out[i].execCmds=takeEx.map(c=>({label:c.label,status:c.status,info:c.info,cmd:c.cmd}));
+    out[i].pyCmds=takePy.map(c=>({cmdId:c.cmdId,status:c.status,statusText:c.statusText}));
+  }
+  return out;
 }
 </script>
 </body>
