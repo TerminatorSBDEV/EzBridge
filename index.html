@@ -3876,7 +3876,14 @@ function handleAssistantSendOrStop(){
 
 /* ---------- server-side chats ---------- */
 function getPersistableAssistantMessages(){
-  return assistantHistory.filter(m=>(m.role==='user'||m.role==='assistant')&&typeof m.text==='string'&&(m.text.trim()||m.thinking)).slice(-50).map(m=>({role:m.role,text:m.text,thinking:m.thinking||''}));
+  return assistantHistory.filter(m=>(m.role==='user'||m.role==='assistant')&&typeof m.text==='string'&&(m.text.trim()||m.thinking||(m.pyCmds&&m.pyCmds.length)||(m.execCmds&&m.execCmds.length))).slice(-50).map(m=>{
+    const o={role:m.role,text:m.text,thinking:m.thinking||''};
+    if(m.role==='assistant'){
+      if(Array.isArray(m.pyCmds)&&m.pyCmds.length)o.pyCmds=m.pyCmds.map(c=>({cmdId:c.cmdId,status:c.status,statusText:c.statusText,elapsedSec:c.elapsedSec}));
+      if(Array.isArray(m.execCmds)&&m.execCmds.length)o.execCmds=m.execCmds.map(c=>({cmdId:c.cmdId,label:c.label,status:c.status,info:c.info}));
+    }
+    return o;
+  });
 }
 function persistAssistantChat(){
   if(!socket||!socket.connected)return;
@@ -3916,8 +3923,8 @@ function deleteAssistantChat(id){if(confirm("Delete this chat?"))socket.emit('eb
 function attachAssistantExtraEvents(s){
   s.on('eb_assistant_started',()=>{updateAssistantSendButton();});
   s.on('eb_assistant_done',()=>{updateAssistantSendButton();});
-  s.on('eb_assistant_interrupted',()=>{assistantQueuedLocal=[];updateAssistantSendButton();});
-  s.on('eb_assistant_error',()=>{updateAssistantSendButton();flushQueuedLeftovers();});
+  s.on('eb_assistant_interrupted',()=>{assistantQueuedLocal=[];updateAssistantSendButton();persistAssistantChat();});
+  s.on('eb_assistant_error',()=>{updateAssistantSendButton();persistAssistantChat();flushQueuedLeftovers();});
   s.on('eb_assistant_queue_consumed',(d)=>{
     const ids=(d&&d.ids)||[];
     assistantQueuedLocal=assistantQueuedLocal.filter(i=>{if(ids.includes(i.id)){i.ref.queued=false;return false;}return true;});
@@ -3933,7 +3940,7 @@ function attachAssistantExtraEvents(s){
   s.on('eb_assistant_chats_list',(d)=>{assistantChatsCache=(d&&d.chats)||[];renderAssistantChatsPanel(d&&d.usedBytes,d&&d.maxBytes);});
   s.on('eb_assistant_chat_data',(d)=>{
     assistantChatId=d.chatId;assistantQueuedLocal=[];
-    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,pyCmds:[],execCmds:[],cmdHandled:true}));
+    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||''})),cmdHandled:true}));
     const p=document.getElementById('assistant-chats-panel');if(p)p.style.display='none';
     renderAssistantHistory();
   });
@@ -4058,6 +4065,30 @@ function renderBrowserTabs(tabs){
   window.addEventListener('mouseup',stop,true);
   window.addEventListener('blur',stop);
 })();
+
+/* ---------- custom confirm popup (replaces browser confirm for chat deletion) ---------- */
+function ebConfirm(title,message,confirmLabel,onConfirm){
+  const old=document.getElementById('eb-confirm-overlay');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='eb-confirm-overlay';ov.className='overlay';
+  ov.style.cssText='display:flex;z-index:99999990;';
+  const card=document.createElement('div');card.className='card';card.style.cssText='max-width:380px;';
+  const h3=document.createElement('h3');h3.innerText=title;
+  const p=document.createElement('div');p.style.cssText='font-size:0.88rem;color:var(--muted);margin-bottom:14px;word-break:break-word;';p.innerText=message;
+  const yes=document.createElement('button');yes.className='btn btn-danger';yes.innerText=confirmLabel||'Delete';
+  const no=document.createElement('button');no.className='btn btn-secondary';no.innerText='Cancel';
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey,true);};
+  const onKey=(e)=>{if(e.key==='Escape'){e.preventDefault();close();}};
+  yes.onclick=()=>{close();try{onConfirm();}catch(e){}};
+  no.onclick=close;
+  ov.addEventListener('mousedown',(e)=>{if(e.target===ov)close();});
+  card.append(h3,p,yes,no);ov.appendChild(card);document.body.appendChild(ov);
+  document.addEventListener('keydown',onKey,true);
+  no.focus();
+}
+function deleteAssistantChat(id){
+  const c=assistantChatsCache.find(x=>x.id===id);
+  ebConfirm('Delete this chat?',c?`"${c.title}" will be permanently deleted.`:'This chat will be permanently deleted.','Delete',()=>{socket.emit('eb_assistant_chat_delete',{chatId:id});});
+}
 </script>
 </body>
 </html>
