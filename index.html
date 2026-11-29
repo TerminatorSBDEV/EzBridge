@@ -3825,7 +3825,7 @@ function playTypingSound(){
   try{
     if(typingCtx.state==='suspended')typingCtx.resume().catch(()=>{});
     const src=typingCtx.createBufferSource(),g=typingCtx.createGain();
-    src.buffer=typingBuf;src.playbackRate.value=0.78+Math.random()*0.58;g.gain.value=0.55;
+    src.buffer=typingBuf;src.playbackRate.value=0.78+Math.random()*0.72;g.gain.value=0.55;
     src.connect(g);g.connect(typingCtx.destination);src.start(0);
   }catch(e){}
 }
