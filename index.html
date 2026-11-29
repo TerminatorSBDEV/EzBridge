@@ -3811,13 +3811,18 @@ function playTypingSound(){
     src.connect(g);g.connect(typingCtx.destination);src.start(0);
   }catch(e){}
 }
+let lastPointerAt=0;
+['pointerdown','mousedown','touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>{lastPointerAt=Date.now();},true));
 document.addEventListener('keydown',(e)=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||!isTypingTarget(e.target))return;
+  if(!e.isTrusted||e.ctrlKey||e.metaKey||e.altKey||!isTypingTarget(e.target))return;
   if(e.key==='Unidentified'||e.isComposing||e.keyCode===229)return;
   if(e.key.length===1||e.key==='Backspace'||e.key==='Delete'||e.key==='Enter'){typedViaKeydownAt=Date.now();playTypingSound();}
 },true);
 document.addEventListener('input',(e)=>{
-  if(!isTypingTarget(e.target)||Date.now()-typedViaKeydownAt<60)return;
+  if(!e.isTrusted||!isTypingTarget(e.target)||Date.now()-typedViaKeydownAt<60)return;
+  if(Date.now()-lastPointerAt<500)return;
+  const it=e.inputType||'';
+  if(!(it==='insertText'||it==='insertCompositionText'||it==='deleteContentBackward'||it==='deleteContentForward'||it==='insertLineBreak'))return;
   playTypingSound();
 },true);
 (function(){let tries=0;const iv=setInterval(()=>{tries++;const s=cachedAssetsRam[13];if(typeof s==='string'){prepTypingBuffer(s);clearInterval(iv);}else if(tries>150)clearInterval(iv);},800);})();
