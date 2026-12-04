@@ -620,9 +620,9 @@ iframe.site-frame{width:100%;height:100%;border:none;display:block;}
 <div class="progress-text" style="font-size:0.7rem;">Uploading Attachments: <span id="assistant-upload-pct">0</span>%</div>
 </div>
 <div style="display:flex;gap:8px;margin-top:8px;align-items:stretch;">
-<button type="button" class="btn-icon" id="btn-assistant-attach" title="Attach image (&lt;3MB) or file (&lt;10MB)" style="padding:0 12px;font-size:1.05rem;" onclick="document.getElementById('assistant-file-input').click()">📎</button>
+<button type="button" class="btn-icon" id="btn-assistant-attach" title="Attach image (&lt;3MB), audio (&lt;10m, &lt;10MB), or file (&lt;10MB)" style="padding:0 12px;font-size:1.05rem;" onclick="document.getElementById('assistant-file-input').click()">📎</button>
 <input type="file" id="assistant-file-input" multiple style="display:none;" onchange="handleAssistantFilesSelected(this)">
-<textarea id="assistant-input" rows="2" maxlength="160000" placeholder="Ask EzBridge AI, or attach images (<3MB) / files (<10MB)..." oninput="updateAssistantSendButton()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();if(!assistantGenerating||this.value.trim())handleAssistantSendOrStop();}" style="flex:1;margin:0;resize:none;padding:8px;font-family:inherit;font-size:0.85rem;"></textarea>
+<textarea id="assistant-input" rows="2" maxlength="160000" placeholder="Ask EzBridge AI, or attach images (<3MB), audio (<10m, <10MB), or files (<10MB)..." oninput="updateAssistantSendButton()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();if(!assistantGenerating||this.value.trim())handleAssistantSendOrStop();}" style="flex:1;margin:0;resize:none;padding:8px;font-family:inherit;font-size:0.85rem;"></textarea>
 <button class="btn btn-yellow" id="btn-assistant-send" style="width:auto;margin:0;padding:0 18px;" onclick="handleAssistantSendOrStop()">Generate</button>
 </div>
 <button class="btn btn-secondary" style="margin-top:8px;" onclick="closeAssistantModal()">Close</button>
@@ -4050,7 +4050,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
     Rate Limit: Max 5 requests/second per server. Max 5 running + 5 queued (10 total capacity).
     - Server.eb_callai_moderate({ prompt: "text to check", level: "medium" }, res => {
         if (res.passed) { Server.broadcast("approved", { text: "text to check" }); }
-        else { console.log("Flagged! Score:", res.score); }
+        else { console.log("Blocked! Score:", res.score); }
       });
     (Alias: Server.eb_callai_moderation)
 
@@ -4153,7 +4153,8 @@ let assistantChatId=null,assistantChatCreating=false,assistantChatsCache=[],assi
 let assistantStagedAttachments=[],assistantUploadingAttachments=false,aiFileDlCache={},aiFileDlPending={},aiUploadJobs={};
 let typingCtx=null,typingBuf=null,typingBufSrc=null,typingDecoding=false,lastTypingSoundAt=0,typedViaKeydownAt=0;
 
-const AI_BLOCKED_EXTS=new Set(['mp3','wav','ogg','oga','opus','m4a','aac','flac','wma','aiff','mp4','webm','mkv','avi','mov','wmv','flv','m4v','3gp','mpg','mpeg']);
+const AI_BLOCKED_VIDEO_EXTS=new Set(['mp4','mkv','avi','mov','wmv','flv','m4v','3gp','mpg','mpeg']);
+const AI_AUDIO_EXTS=new Set(['mp3','wav','ogg','oga','opus','m4a','aac','flac','wma','aiff']);
 const AI_IMG_EXTS=new Set(['png','jpg','jpeg','webp','gif']);
 function formatFileSizeHuman(bytes){
   const b=Math.max(0,Number(bytes)||0);
@@ -4163,6 +4164,7 @@ function formatFileSizeHuman(bytes){
 }
 function getAiFileIcon(name,kind){
   if(kind==='image')return '🖼️';
+  if(kind==='audio')return '🎵';
   const ext=(String(name||'').split('.').pop()||'').toLowerCase();
   if(ext==='zip')return '🗜️';
   if(ext==='html'||ext==='htm')return '🌐';
@@ -4171,7 +4173,20 @@ function getAiFileIcon(name,kind){
   if(ext==='py')return '🐍';
   return '📄';
 }
-function stageAssistantFiles(fileList){
+function checkClientAudioDuration(file){
+  return new Promise((resolve)=>{
+    try{
+      const url=URL.createObjectURL(file),a=new Audio();
+      a.preload='metadata';
+      const done=(d)=>{try{URL.revokeObjectURL(url);}catch(e){}resolve(d);};
+      const t=setTimeout(()=>done(null),3000);
+      a.onloadedmetadata=()=>{clearTimeout(t);done(isFinite(a.duration)&&a.duration>0?a.duration:null);};
+      a.onerror=()=>{clearTimeout(t);done(null);};
+      a.src=url;
+    }catch(e){resolve(null);}
+  });
+}
+async function stageAssistantFiles(fileList){
   if(!fileList||fileList.length===0)return;
   for(let i=0;i<fileList.length;i++){
     const f=fileList[i];
@@ -4179,16 +4194,21 @@ function stageAssistantFiles(fileList){
     if(assistantStagedAttachments.length>=8){alert("Maximum 8 attachments per prompt.");break;}
     const ext=(String(f.name||'').split('.').pop()||'').toLowerCase();
     const t=String(f.type||'').toLowerCase();
-    if(t.startsWith('audio/')||t.startsWith('video/')||AI_BLOCKED_EXTS.has(ext)){
-      alert(`"${f.name}" is an audio or video file. Audio and video files are not supported in AI Chat.`);
+    if(t.startsWith('video/')||AI_BLOCKED_VIDEO_EXTS.has(ext)||(ext==='webm'&&!t.startsWith('audio/'))){
+      alert(`"${f.name}" is a video file. Video files are not supported in AI Chat.`);
       continue;
     }
-    const isImg=(AI_IMG_EXTS.has(ext)||(t.startsWith('image/')&&t!=='image/svg+xml'));
+    const isAudio=(AI_AUDIO_EXTS.has(ext)||t.startsWith('audio/'));
+    const isImg=(!isAudio&&(AI_IMG_EXTS.has(ext)||(t.startsWith('image/')&&t!=='image/svg+xml')));
     if(isImg&&f.size>3*1024*1024){
       alert(`Image "${f.name}" must be under 3 MB!`);
       continue;
     }
-    if(!isImg&&f.size>10*1024*1024){
+    if(isAudio&&f.size>10*1024*1024){
+      alert(`Audio "${f.name}" must be under 10 MB!`);
+      continue;
+    }
+    if(!isImg&&!isAudio&&f.size>10*1024*1024){
       alert(`File "${f.name}" must be under 10 MB!`);
       continue;
     }
@@ -4196,7 +4216,16 @@ function stageAssistantFiles(fileList){
       alert(`File "${f.name}" is empty.`);
       continue;
     }
-    const item={localId:'att_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:f.name,size:f.size,mimeType:f.type||(isImg?'image/png':'application/octet-stream'),kind:isImg?'image':'file',file:f,previewUrl:isImg?URL.createObjectURL(f):null};
+    let dur=null;
+    if(isAudio){
+      dur=await checkClientAudioDuration(f);
+      if(dur!==null&&dur>600){
+        alert(`Audio "${f.name}" must be under 10 minutes!`);
+        continue;
+      }
+    }
+    const kind=isImg?'image':(isAudio?'audio':'file');
+    const item={localId:'att_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:f.name,size:f.size,mimeType:f.type||(isImg?'image/png':(isAudio?'audio/mpeg':'application/octet-stream')),kind,duration:dur!==null?Number(dur.toFixed(2)):undefined,file:f,previewUrl:isImg?URL.createObjectURL(f):null};
     assistantStagedAttachments.push(item);
   }
   renderAssistantAttachmentsBar();
@@ -4232,7 +4261,8 @@ function renderAssistantAttachmentsBar(){
   bar.style.display='flex';
   bar.innerHTML=assistantStagedAttachments.map(a=>{
     const thumb=a.previewUrl?`<img src="${a.previewUrl}" alt="">`:`<span>${getAiFileIcon(a.name,a.kind)}</span>`;
-    return `<div class="ai-att-chip">${thumb}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(a.name)}">${escapeHtml(a.name)} (${formatFileSizeHuman(a.size)})</span><button type="button" onclick="removeStagedAttachment('${escapeHtml(a.localId)}')" style="background:none;border:none;color:#ef4444;font-weight:900;cursor:pointer;padding:0 2px;">×</button></div>`;
+    const durTxt=(a.kind==='audio'&&a.duration!==undefined)?` • ${formatAssetDuration(a.duration)}`:'';
+    return `<div class="ai-att-chip">${thumb}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(a.name)}">${escapeHtml(a.name)} (${formatFileSizeHuman(a.size)}${durTxt})</span><button type="button" onclick="removeStagedAttachment('${escapeHtml(a.localId)}')" style="background:none;border:none;color:#ef4444;font-weight:900;cursor:pointer;padding:0 2px;">×</button></div>`;
   }).join('');
 }
 function uploadSingleAssistantFile(att,idx,totalCount){
@@ -4301,6 +4331,12 @@ function renderAiFileCardsHtml(files){
       const dataUrl=cached?`data:${cached.mimeType||f.mimeType||'image/png'};base64,${cached.b64}`:'';
       const previewHtml=cached?`<img src="${dataUrl}" alt="${escapeHtml(f.name)}" onclick="openDmMediaViewer('${dataUrl}','image')">`:`<div style="padding:18px;text-align:center;color:var(--muted);font-size:0.75rem;">${pending?'Loading image...':'Image'}</div>`;
       return `<div class="ai-img-card">${previewHtml}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.75rem;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🖼️ <b>${escapeHtml(f.name)}</b> <span style="color:var(--muted);">(${formatFileSizeHuman(f.size)})</span></span><button type="button" class="btn btn-secondary" style="width:auto;margin:0;padding:3px 9px;font-size:0.7rem;" onclick="downloadAiFile('${escapeHtml(f.fileId)}','${escapeHtml(f.name)}','${escapeHtml(f.mimeType)}')">${pending?'<span class="mini-spinner"></span>':'Download'}</button></div></div>`;
+    }
+    if(f.kind==='audio'){
+      const dataUrl=cached?`data:${cached.mimeType||f.mimeType||'audio/mpeg'};base64,${cached.b64}`:'';
+      const durStr=f.duration!==undefined?` • ${formatAssetDuration(f.duration)}`:'';
+      const playerHtml=cached?`<audio controls preload="metadata" src="${dataUrl}" style="width:100%;height:34px;margin-top:4px;"></audio>`:`<button type="button" class="btn btn-secondary" style="width:auto;margin:4px 0 0 0;padding:3px 10px;font-size:0.72rem;" onclick="requestAiFileDownload('${escapeHtml(f.fileId)}',false)">${pending?'<span class="mini-spinner"></span> Loading...':'▶ Load Audio Player'}</button>`;
+      return `<div class="ai-file-card" style="flex-direction:column;align-items:stretch;gap:4px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="min-width:0;flex:1;"><div style="font-size:0.8rem;font-weight:bold;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎵 ${escapeHtml(f.name)}</div><div style="font-size:0.68rem;color:var(--muted);font-family:monospace;">${formatFileSizeHuman(f.size)}${durStr}</div></div><button type="button" class="btn btn-green" style="width:auto;margin:0;padding:4px 11px;font-size:0.72rem;flex-shrink:0;" onclick="downloadAiFile('${escapeHtml(f.fileId)}','${escapeHtml(f.name)}','${escapeHtml(f.mimeType)}')">${pending?'<span class="mini-spinner"></span>':'Download'}</button></div>${playerHtml}</div>`;
     }
     return `<div class="ai-file-card"><div style="min-width:0;flex:1;"><div style="font-size:0.8rem;font-weight:bold;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${getAiFileIcon(f.name,f.kind)} ${escapeHtml(f.name)}</div><div style="font-size:0.68rem;color:var(--muted);font-family:monospace;">${formatFileSizeHuman(f.size)}</div></div><button type="button" class="btn btn-green" style="width:auto;margin:0;padding:4px 11px;font-size:0.72rem;flex-shrink:0;" onclick="downloadAiFile('${escapeHtml(f.fileId)}','${escapeHtml(f.name)}','${escapeHtml(f.mimeType)}')">${pending?'<span class="mini-spinner"></span>':'Download'}</button></div>`;
   }).join('');
@@ -4424,7 +4460,7 @@ async function handleAssistantSendOrStop(){
     if(pBox)pBox.style.display='none';
   }
   if(inp)inp.value="";
-  sendAssistantPrompt(txt||"Please inspect the attached file(s)/image(s).",uploadedRefs);
+  sendAssistantPrompt(txt||"Please inspect the attached file(s)/image(s)/audio.",uploadedRefs);
   updateAssistantSendButton();
 }
 
@@ -4560,7 +4596,9 @@ function attachAssistantExtraEvents(s){
   s.on('eb_ai_upload_file_done',(d)=>{
     const job=d&&aiUploadJobs[d.uploadId];if(!job)return;
     delete aiUploadJobs[d.uploadId];
-    job.resolve({fileId:d.fileId,name:d.name,size:d.size,mimeType:d.mimeType,kind:d.kind});
+    const ref={fileId:d.fileId,name:d.name,size:d.size,mimeType:d.mimeType,kind:d.kind};
+    if(d.duration!==undefined)ref.duration=d.duration;
+    job.resolve(ref);
   });
   s.on('eb_ai_upload_file_error',(d)=>{
     const job=d&&aiUploadJobs[d.uploadId];if(!job)return;
