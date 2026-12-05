@@ -3997,7 +3997,7 @@ You can connect scripts directly without creating a virtual server by passing an
   bridge = "1A3B5c7d9E1f3G5" // Must be 8-20 alphanumeric/safe characters
 - Supports both WebSocket (socket.emit("join_virtual_server", { key: bridge }) then RemoteEvent) and HTTP (POST ${PUBLIC_TUNNEL_URL}/remote with header "auth-token" or "bridge": bridge).
 - Pure relay bridge: the server does NOT validate or calculate anything (easier to cheat than ServerScripts), and relays every packet to all other clients in that session.
-- Rate Limit / DDoS Protection: sending > 500 KB/s or > 60 packets/s silently blocks that IP from sending or receiving packets in that specific P2P session for up to 5 minutes.
+- Rate Limit / DDoS Protection: sending > 1 MB/s or > 60 packets/s silently blocks that IP from sending or receiving packets in that specific P2P session for up to 5 minutes.
 
 Examples:
 1 - HTML Client Script (Multiplayer Coin Collector):
@@ -4054,7 +4054,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 <span class="api-tag-client">CLIENT-TO-CLIENT P2P TUNNEL (NO SERVER REQUIRED)</span>
    Description: Pure relay bridge using an 8-20 character alphanumeric/safe code in place of an auth-token (no ServerScript validation; easier to cheat).
-   Rate Limit: >500 KB/s or >60 packets/s silently blocks that IP in that P2P session for 5 minutes.
+   Rate Limit: >1 MB/s or >60 packets/s silently blocks that IP in that P2P session for 5 minutes.
    Request: POST ${PUBLIC_TUNNEL_URL}/remote
    Headers: {"Content-Type":"application/json","auth-token":"1A3B5c7d9E1f3G5"} (or "bridge" header)
    Body: {"type":"p2p_msg","data":{"id":"p1","hello":"world"}}
@@ -4108,7 +4108,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 <span class="api-tag-client">CLIENT-TO-CLIENT P2P TUNNEL (NO SERVER REQUIRED)</span>
    Description: Pure relay bridge using an 8-20 character alphanumeric/safe code instead of a 50-char Server Auth Key (no ServerScript validation; easier to cheat).
-   Rate Limit: >500 KB/s or >60 packets/s silently blocks that IP in that P2P session for 5 minutes.
+   Rate Limit: >1 MB/s or >60 packets/s silently blocks that IP in that P2P session for 5 minutes.
    Code:
    const bridge = "1A3B5c7d9E1f3G5"; // 8-20 characters
    socket.on("connect", () => socket.emit("join_virtual_server", { key: bridge }));
