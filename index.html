@@ -2961,11 +2961,11 @@ function drawAssetSpectrumLoop(){
     const bins=new Uint8Array(assetAudioPlayer.analyser.frequencyBinCount);
     assetAudioPlayer.analyser.getByteFrequencyData(bins);
     g.clearRect(0,0,w,h);
-    const barCount=50,slotW=w/barCount,barW=Math.max(1.5,slotW*0.65);
+    const barCount=60,slotW=w/barCount,barW=Math.max(1.5,slotW*0.65);
     for(let i=0;i<barCount;i++){
       const bIdx=Math.min(bins.length-1,Math.floor((i/barCount)*bins.length*0.8));
-      const norm=Math.max(0,(bins[bIdx]/255-0.18)/0.82);
-      const val=Math.pow(norm,1.8)*0.75;
+      const norm=Math.max(0,(bins[bIdx]/255-0.10)/0.90);
+      const val=Math.min(1,Math.pow(norm,1.35)*0.90);
       const bh=Math.max(2,val*(h*0.88));
       const x=i*slotW+(slotW-barW)/2;
       g.fillStyle=`rgba(239,68,68,${(0.28+val*0.52).toFixed(2)})`;
