@@ -2961,10 +2961,10 @@ function drawAssetSpectrumLoop(){
     const bins=new Uint8Array(assetAudioPlayer.analyser.frequencyBinCount);
     assetAudioPlayer.analyser.getByteFrequencyData(bins);
     g.clearRect(0,0,w,h);
-    const barCount=30,slotW=w/barCount,barW=Math.max(2,slotW*0.65);
+    const barCount=50,slotW=w/barCount,barW=Math.max(1.5,slotW*0.65);
     for(let i=0;i<barCount;i++){
       const bIdx=Math.min(bins.length-1,Math.floor((i/barCount)*bins.length*0.8));
-      const val=bins[bIdx]/255;
+      const val=Math.pow(bins[bIdx]/255,1.45)*0.82;
       const bh=Math.max(2,val*(h*0.88));
       const x=i*slotW+(slotW-barW)/2;
       g.fillStyle=`rgba(239,68,68,${(0.28+val*0.52).toFixed(2)})`;
@@ -3004,7 +3004,7 @@ function playCachedAudio(assetId){
       if(!assetAudioPlayer.analyser){
         assetAudioPlayer.analyser=assetAudioPlayer.ctx.createAnalyser();
         assetAudioPlayer.analyser.fftSize=128;
-        assetAudioPlayer.analyser.smoothingTimeConstant=0.78;
+        assetAudioPlayer.analyser.smoothingTimeConstant=0.83;
         assetAudioPlayer.analyser.connect(assetAudioPlayer.ctx.destination);
       }
       if(!assetAudioPlayer.nodes.has(aud)){
