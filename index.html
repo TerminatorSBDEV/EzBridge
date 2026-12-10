@@ -2964,7 +2964,8 @@ function drawAssetSpectrumLoop(){
     const barCount=50,slotW=w/barCount,barW=Math.max(1.5,slotW*0.65);
     for(let i=0;i<barCount;i++){
       const bIdx=Math.min(bins.length-1,Math.floor((i/barCount)*bins.length*0.8));
-      const val=Math.pow(bins[bIdx]/255,1.55)*0.72;
+      const norm=Math.max(0,(bins[bIdx]/255-0.18)/0.82);
+      const val=Math.pow(norm,1.8)*0.75;
       const bh=Math.max(2,val*(h*0.88));
       const x=i*slotW+(slotW-barW)/2;
       g.fillStyle=`rgba(239,68,68,${(0.28+val*0.52).toFixed(2)})`;
@@ -3004,7 +3005,7 @@ function playCachedAudio(assetId){
       if(!assetAudioPlayer.analyser){
         assetAudioPlayer.analyser=assetAudioPlayer.ctx.createAnalyser();
         assetAudioPlayer.analyser.fftSize=128;
-        assetAudioPlayer.analyser.smoothingTimeConstant=0.52;
+        assetAudioPlayer.analyser.smoothingTimeConstant=0.65;
         assetAudioPlayer.analyser.connect(assetAudioPlayer.ctx.destination);
       }
       if(!assetAudioPlayer.nodes.has(aud)){
