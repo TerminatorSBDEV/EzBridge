@@ -1831,6 +1831,7 @@ function updateDiscordPresence(){
     details="Globally chatting";
     state="on the global chat.";
   }
+  const siteUrl=(currentActiveSiteId&&siteViewer&&siteViewer.style.display==='flex')?`${BASE_SITE_URL}#/site/${currentActiveSiteId}/`:'';
   window.pywebview.api.update_discord_presence({
     enabled:true,
     showDetails:Boolean(exeSettings.discordDetails),
@@ -1838,6 +1839,7 @@ function updateDiscordPresence(){
     customStateText:String(exeSettings.discordCustomText||''),
     details,
     state,
+    siteUrl,
     startTimestamp
   });
 }
