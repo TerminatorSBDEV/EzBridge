@@ -1216,10 +1216,43 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <label>Your password:</label>
 <input type="password" id="eb-login-pass" placeholder="Enter your password" oninput="handleEzBridgeFieldValidate('login','pass')">
 <div id="eb-login-pass-status" style="font-size:0.75rem;text-align:left;min-height:16px;"></div>
+<div style="margin-top:6px;text-align:right;"><span onclick="openForgotPasswordModal()" style="color:#38bdf8;font-size:0.78rem;cursor:pointer;text-decoration:underline;">I forgot my password</span></div>
 </div>
 </div>
 <button class="btn btn-purple" id="btn-submit-login" onclick="submitEzBridgeLogIn()">Log in</button>
 <button class="btn btn-secondary" onclick="closeEzBridgeLogIn()">Cancel</button>
+</div>
+</div>
+<div id="modal-forgot-password" class="overlay" style="display:none;z-index:3450;">
+<div class="card" style="max-width:440px;">
+<h3>Forgot Password</h3>
+<p style="font-size:0.82rem;color:var(--muted);line-height:1.45;margin:10px 0;">Enter your EzBridge username or linked email address. We will send you a password reset link (15-minute cooldown between emails; password can only be updated once every 7 days).</p>
+<div class="settings-grid" style="max-height:none;">
+<div class="settings-item">
+<label>Username or Email:</label>
+<input type="text" id="forgot-pass-ident" placeholder="Username or email@example.com">
+</div>
+</div>
+<button class="btn btn-purple" onclick="submitForgotPasswordRequest()">Send Reset Link</button>
+<button class="btn btn-secondary" onclick="closeForgotPasswordModal()">Cancel</button>
+</div>
+</div>
+<div id="modal-password-reset" class="overlay" style="display:none;z-index:3460;">
+<div class="card" style="max-width:440px;">
+<h3>Reset Your Password</h3>
+<p style="font-size:0.82rem;color:var(--muted);line-height:1.45;margin:10px 0;">Enter your new EzBridge password below. You can only update your password once every 7 days.</p>
+<div class="settings-grid" style="max-height:none;">
+<div class="settings-item">
+<label>New Password (8-30 chars, supported symbols):</label>
+<input type="password" id="reset-pass-new" maxlength="30" placeholder="New password">
+</div>
+<div class="settings-item">
+<label>Confirm New Password:</label>
+<input type="password" id="reset-pass-confirm" maxlength="30" placeholder="Confirm new password">
+</div>
+</div>
+<button class="btn btn-green" onclick="submitPasswordReset()">Update Password</button>
+<button class="btn btn-secondary" onclick="closePasswordResetModal()">Cancel</button>
 </div>
 </div>
 <div id="modal-change-username" class="overlay" style="display:none;">
@@ -1246,6 +1279,7 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <div class="settings-item">
 <label>New Password (8-30 chars, supported symbols):</label>
 <input type="password" id="change-pass-new" placeholder="New password">
+<div id="modal-change-password-forgot" style="margin-top:6px;text-align:right;"><span onclick="openForgotPasswordModal()" style="color:#38bdf8;font-size:0.78rem;cursor:pointer;text-decoration:underline;">I forgot my password</span></div>
 </div>
 </div>
 <button class="btn btn-purple" onclick="submitChangePassword()">Update Password</button>
@@ -1798,6 +1832,43 @@ function formatElapsedHms(ms){
   const sec=Math.max(0,Math.floor(ms/1000)),h=String(Math.floor(sec/3600)).padStart(2,'0'),m=String(Math.floor((sec%3600)/60)).padStart(2,'0'),s=String(sec%60).padStart(2,'0');
   return `${h}:${m}:${s}`;
 }
+let lastUserInteractionAt=Date.now(),wasAfkDiscord=false,pendingPasswordResetToken=null;
+function markUserInteraction(){
+  lastUserInteractionAt=Date.now();
+  if(wasAfkDiscord){wasAfkDiscord=false;updateDiscordPresence();}
+}
+['pointerdown','mousedown','mousemove','keydown','touchstart','wheel','scroll'].forEach(ev=>{
+  window.addEventListener(ev,markUserInteraction,{passive:true,capture:true});
+});
+setInterval(()=>{
+  if(isExeMode()&&(Date.now()-lastUserInteractionAt>180000)&&!wasAfkDiscord){
+    updateDiscordPresence();
+  }
+},10000);
+function openForgotPasswordModal(){
+  document.getElementById('forgot-pass-ident').value='';
+  document.getElementById('modal-forgot-password').style.display='flex';
+}
+function closeForgotPasswordModal(){
+  document.getElementById('modal-forgot-password').style.display='none';
+}
+function submitForgotPasswordRequest(){
+  const identifier=document.getElementById('forgot-pass-ident').value.trim();
+  if(!identifier)return alert("Please enter your username or email address.");
+  if(socket&&socket.connected)socket.emit('eb_request_password_reset',{identifier});
+}
+function closePasswordResetModal(){
+  pendingPasswordResetToken=null;
+  document.getElementById('modal-password-reset').style.display='none';
+  navigateToPath(isLoggedInClient()?'main':'login');
+}
+function submitPasswordReset(){
+  if(!pendingPasswordResetToken)return alert("Invalid or missing reset token.");
+  const p1=document.getElementById('reset-pass-new').value,p2=document.getElementById('reset-pass-confirm').value;
+  if(!/^[a-zA-Z0-9 !@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{8,30}$/.test(p1))return alert("Password must be 8-30 characters with supported symbols!");
+  if(p1!==p2)return alert("Passwords do not match!");
+  if(socket&&socket.connected)socket.emit('eb_complete_password_reset',{token:pendingPasswordResetToken,newPassword:p1});
+}
 function updateDiscordPresence(){
   if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.update_discord_presence!=='function')return;
   if(!exeSettings.discordEnabled){
@@ -1805,6 +1876,22 @@ function updateDiscordPresence(){
     return;
   }
   let details="Main Directory",state="At the main directory.",startTimestamp=null;
+  const isAfk=(Date.now()-lastUserInteractionAt>180000);
+  if(isAfk){
+    wasAfkDiscord=true;
+    window.pywebview.api.update_discord_presence({
+      enabled:true,
+      showDetails:Boolean(exeSettings.discordDetails),
+      customStateEnabled:Boolean(exeSettings.discordCustomEnabled),
+      customStateText:String(exeSettings.discordCustomText||''),
+      details:"AFK",
+      state:"currently not interacting on EzBridge.",
+      siteUrl:"",
+      startTimestamp:null
+    });
+    return;
+  }
+  wasAfkDiscord=false;
   const siteViewer=document.getElementById('modal-site-viewer');
   const sitesModal=document.getElementById('modal-see-publish');
   const dmModal=document.getElementById('modal-dm-chat');
@@ -2551,10 +2638,32 @@ s.on('eb_captcha_frame',(d)=>{if(d.gen!==undefined&&d.gen!==captchaGen)return;if
 s.on('eb_captcha_status',(d)=>{const msg=document.getElementById('captcha-status-msg');if(msg&&d&&d.msg){msg.style.color="var(--yellow)";msg.innerText=d.msg;}});
 s.on('eb_captcha_already_verified',(d)=>{captchaSessionId=d.captchaSessionId;localStorage.setItem("eb_captcha_sid",captchaSessionId);isCaptchaTagged=true;if(document.getElementById('overlay-captcha').style.display==='flex')captchaSolved();});
 s.on('eb_captcha_result',(d)=>{const msg=document.getElementById('captcha-status-msg'),img=document.getElementById('captcha-frame-img');if(d.correct){msg.style.color="var(--green)";msg.innerText="Verified!";captchaSolved();}else{if(d.gen!==undefined)captchaGen=d.gen;else captchaGen++;if(img){img.style.visibility='hidden';img.removeAttribute('src');}msg.style.color="var(--error)";msg.innerText="Incorrect! Generating new virtual puzzle...";}});
-s.on('changeurl_response',(data)=>{hideRouteConnectingModal();if(!data.valid){if(data.requiresAuth){showRouteNotifyModal("You do not have access to this page.","Please make sure you are logged into EzBridge to access this content.",[{label:"Back to login page",action:()=>{navigateToPath('login');}}]);}else{showRouteNotifyModal(data.error||"DIRECTORY NOT FOUND!",data.description||"It looks like you entered an invalid EzBridge directory or one that doesn't exist.",[{label:"RETURN TO EZBRIDGE",action:()=>{navigateToPath('main');}}]);}return;}const path=data.path;if(path==='main'){if(serverKey||userSkippedServerSetup||(ezbridgeUsername||googleSub))showDashboard();else openSetupUI();}else if(path==='login'){if(serverKey||ezbridgeUsername||googleSub){showRouteNotifyModal("Login Notice","It looks like you navigated to the login/signup page. Would you like to log out of your EzBridge account or return to the main dashboard?",[{label:"Log out",action:()=>{accountLogout();}},{label:"Back to main page",action:()=>{navigateToPath('main');}}]);}else{document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');showCaptchaOverlay();}}else if(path.startsWith('signupauth/')){const tok=path.replace('signupauth/','').trim();if(tok.length===60){pendingExeGoogleAuthToken=tok;socket.emit('eb_exe_validate_google_token',{token:tok});}else{alert("Invalid desktop login token.");navigateToPath((serverKey||ezbridgeUsername||googleSub)?'main':'login');}}else if(path==='sites'){openSeeAndPublishModal();}else if(path.startsWith('site/')){const sId=path.replace('site/','').trim();if(currentActiveSiteId!==sId&&!siteEnterCancelled)accessSite(sId);}else if(path==='assets'){openAssetsModal();}else if(path.startsWith('assets/edit/')){openAssetEditForm(path.replace('assets/edit/','').trim(),data);}});
+s.on('eb_password_reset_sent',(d)=>{
+  closeForgotPasswordModal();
+  alert(`Password reset link sent to ${(d&&d.email)||'your email'}! Please check your inbox or spam folder.`);
+});
+s.on('eb_password_reset_valid',(d)=>{
+  if(d&&d.valid){
+    document.getElementById('reset-pass-new').value='';
+    document.getElementById('reset-pass-confirm').value='';
+    document.getElementById('modal-password-reset').style.display='flex';
+  }else{
+    pendingPasswordResetToken=null;
+    alert((d&&d.error)||"Password reset link is invalid or has expired.");
+    navigateToPath(isLoggedInClient()?'main':'login');
+  }
+});
+s.on('eb_password_reset_complete',()=>{
+  pendingPasswordResetToken=null;
+  document.getElementById('modal-password-reset').style.display='none';
+  alert("Your password has been updated successfully! Refreshing...");
+  window.location.hash='#/login/';
+  window.location.reload();
+});
+s.on('changeurl_response',(data)=>{hideRouteConnectingModal();if(!data.valid){if(data.requiresAuth){showRouteNotifyModal("You do not have access to this page.","Please make sure you are logged into EzBridge to access this content.",[{label:"Back to login page",action:()=>{navigateToPath('login');}}]);}else{showRouteNotifyModal(data.error||"DIRECTORY NOT FOUND!",data.description||"It looks like you entered an invalid EzBridge directory or one that doesn't exist.",[{label:"RETURN TO EZBRIDGE",action:()=>{navigateToPath('main');}}]);}return;}const path=data.path;if(path==='main'){if(serverKey||userSkippedServerSetup||(ezbridgeUsername||googleSub))showDashboard();else openSetupUI();}else if(path==='login'){if(serverKey||ezbridgeUsername||googleSub){showRouteNotifyModal("Login Notice","It looks like you navigated to the login/signup page. Would you like to log out of your EzBridge account or return to the main dashboard?",[{label:"Log out",action:()=>{accountLogout();}},{label:"Back to main page",action:()=>{navigateToPath('main');}}]);}else{document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');showCaptchaOverlay();}}else if(path.startsWith('passwordreset/')){const pTok=path.replace('passwordreset/','').trim();pendingPasswordResetToken=pTok;socket.emit('eb_validate_password_reset',{token:pTok});}else if(path.startsWith('signupauth/')){const tok=path.replace('signupauth/','').trim();if(tok.length===60){pendingExeGoogleAuthToken=tok;socket.emit('eb_exe_validate_google_token',{token:tok});}else{alert("Invalid desktop login token.");navigateToPath((serverKey||ezbridgeUsername||googleSub)?'main':'login');}}else if(path==='sites'){openSeeAndPublishModal();}else if(path.startsWith('site/')){const sId=path.replace('site/','').trim();if(currentActiveSiteId!==sId&&!siteEnterCancelled)accessSite(sId);}else if(path==='assets'){openAssetsModal();}else if(path.startsWith('assets/edit/')){openAssetEditForm(path.replace('assets/edit/','').trim(),data);}});
 s.on('eb_cookie_cache_verified',(data)=>{if(data.valid&&data.shouldRefresh){hideLoadingScreen();document.getElementById('overlay-ezbridge-logging').style.display='none';setTimeout(()=>{window.location.reload();},500);}});
 s.on('eb_auth_reload_confirmed',()=>{setTimeout(()=>{window.location.reload();},500);});
-s.on('session_verified',(data)=>{syncDone=true;if(typeof syncRetryInt!=='undefined')clearInterval(syncRetryInt);clearTimeout(initTimeout);document.getElementById('overlay-sync').style.display='none';document.getElementById('overlay-timeout-error').style.display='none';if(data.banned){document.getElementById('ban-days-text').innerText=data.banInfo.days?`${data.banInfo.days} day(s)`:"Permanent";document.getElementById('overlay-banned-app').style.display='flex';s.disconnect();return;}const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;else pendingTutorialOnDashboard=false;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireEmail2FA!==undefined){const sel=document.getElementById('cfg-login-2fa');if(sel)sel.value=String(data.requireEmail2FA);}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);const hashStr=window.location.hash||'',clean=hashStr.replace(/^#?\/?/g,'').replace(/\/+$/,''),isPublicRoute=(clean==='sites'||clean.startsWith('site/')||clean.startsWith('assets/edit/')||clean.startsWith('signupauth/'));if(data.hasServer){applyFullAuthState(data,false);}else if(data.isLoggedIn){activeUserId=uid;userRole=data.role||"None";if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=true;applyRolePermissions();s.emit('eb_social_get_state');onboardingState={isNewAccount:false,needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};if(!isPublicRoute){runAccountOnboardingFlow();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}else{activeUserId=uid;if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=false;if(!isPublicRoute){showCaptchaOverlay();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}});
+s.on('session_verified',(data)=>{syncDone=true;if(typeof syncRetryInt!=='undefined')clearInterval(syncRetryInt);clearTimeout(initTimeout);document.getElementById('overlay-sync').style.display='none';document.getElementById('overlay-timeout-error').style.display='none';if(data.banned){document.getElementById('ban-days-text').innerText=data.banInfo.days?`${data.banInfo.days} day(s)`:"Permanent";document.getElementById('overlay-banned-app').style.display='flex';s.disconnect();return;}const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;else pendingTutorialOnDashboard=false;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireEmail2FA!==undefined){const sel=document.getElementById('cfg-login-2fa');if(sel)sel.value=String(data.requireEmail2FA);}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);const hashStr=window.location.hash||'',clean=hashStr.replace(/^#?\/?/g,'').replace(/\/+$/,''),isPublicRoute=(clean==='sites'||clean.startsWith('site/')||clean.startsWith('assets/edit/')||clean.startsWith('signupauth/')||clean.startsWith('passwordreset/'));if(data.hasServer){applyFullAuthState(data,false);}else if(data.isLoggedIn){activeUserId=uid;userRole=data.role||"None";if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=true;applyRolePermissions();s.emit('eb_social_get_state');onboardingState={isNewAccount:false,needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};if(!isPublicRoute){runAccountOnboardingFlow();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}else{activeUserId=uid;if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=false;if(!isPublicRoute){showCaptchaOverlay();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}});
 s.on('google_login_verified',(data)=>{const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);if(!data.hasServer){hideLoadingScreen();clearPendingVerificationState();document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');ownerId=data.ownerId;activeUserId=uid;userRole=data.role||"None";googleEmail=data.email||googleEmail;googleSub=data.googleSub||data.email||data.ownerId;ezbridgeUsername=data.username||null;userLinkedEmail=data.email||userLinkedEmail;setCookie("eb_owner_id",ownerId,365);isCaptchaTagged=true;if(data.aiKey!==undefined){userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);applyRolePermissions();socket.emit('eb_social_get_state');pendingDailyRewardForNewServer=data.dailyReward;if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);onboardingState={isNewAccount:Boolean(data.isNewAccount),needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};runAccountOnboardingFlow();}else{applyFullAuthState(data,true);}});
 s.on('eb_ezbridge_auth_success',(data)=>{const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);document.getElementById('overlay-ezbridge-logging').style.display='none';clearPendingVerificationState();hideLoadingScreen();if(!data.hasServer){pendingDailyRewardForNewServer=data.dailyReward;document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');ownerId=data.ownerId;activeUserId=uid;userRole=data.role||"None";ezbridgeUsername=data.username;userLinkedEmail=data.email;setCookie("eb_owner_id",ownerId,365);isCaptchaTagged=true;if(data.aiKey!==undefined){userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);applyRolePermissions();socket.emit('eb_social_get_state');if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);onboardingState={isNewAccount:Boolean(data.isNewAccount),needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};runAccountOnboardingFlow();}else{applyFullAuthState(data,true);}});
 s.on('eb_login_2fa_required',(data)=>{document.getElementById('overlay-ezbridge-logging').style.display='none';hideLoadingScreen();openEmailVerifyModal(false,true,data.email,Boolean(data.isGoogle));});
@@ -3179,7 +3288,7 @@ function submitReportPanel(){if(!activeReportTarget)return;const sel=document.qu
 function openDmMediaViewer(url,kind){const slot=document.getElementById('dm-media-viewer-slot');slot.innerHTML=kind==='video'?`<video controls autoplay src="${url}" style="max-width:92vw;max-height:78vh;border:2px solid var(--border);"></video>`:`<img src="${url}" style="max-width:92vw;max-height:78vh;object-fit:contain;border:2px solid var(--border);">`;document.getElementById('modal-dm-media-viewer').style.display='flex';}
 function closeDmMediaViewer(){document.getElementById('dm-media-viewer-slot').innerHTML="";document.getElementById('modal-dm-media-viewer').style.display='none';}
 function navigateToPath(subpath){const clean=subpath.replace(/^#?\/?/g,'').replace(/\/+$/,'');window.location.hash=`#/${clean}/`;}
-function checkInitialUrlRouting(){const hashStr=window.location.hash||'',clean=hashStr.replace(/^#?\/?/g,'').replace(/\/+$/,''),hasSession=Boolean(serverKey||(ownerId&&isCaptchaTagged)),isPublicRoute=(clean==='sites'||clean.startsWith('site/')||clean.startsWith('assets/edit/')||clean.startsWith('signupauth/'));if(isPublicRoute&&!hasSession){if(!clean.startsWith('signupauth/'))isGuestMode=true;if(clean==='sites'){document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');openSeeAndPublishModal();}else if(clean.startsWith('site/')){const sId=pathIdFromClean(clean);if(currentActiveSiteId!==sId)accessSite(sId);}else if(clean.startsWith('assets/edit/')||clean.startsWith('signupauth/')){showRouteConnectingModal();socket.emit('changeurl',{path:clean});}return;}if(!hasSession&&(clean==='main'||clean==='assets'||clean.startsWith('assets/'))){window.location.hash="#/login/";document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');showCaptchaOverlay();return;}if(clean){showRouteConnectingModal();socket.emit('changeurl',{path:clean});}}
+function checkInitialUrlRouting(){const hashStr=window.location.hash||'',clean=hashStr.replace(/^#?\/?/g,'').replace(/\/+$/,''),hasSession=Boolean(serverKey||(ownerId&&isCaptchaTagged)),isPublicRoute=(clean==='sites'||clean.startsWith('site/')||clean.startsWith('assets/edit/')||clean.startsWith('signupauth/')||clean.startsWith('passwordreset/'));if(isPublicRoute&&!hasSession){if(!clean.startsWith('signupauth/')&&!clean.startsWith('passwordreset/'))isGuestMode=true;if(clean==='sites'){document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');openSeeAndPublishModal();}else if(clean.startsWith('site/')){const sId=pathIdFromClean(clean);if(currentActiveSiteId!==sId)accessSite(sId);}else if(clean.startsWith('assets/edit/')||clean.startsWith('signupauth/')||clean.startsWith('passwordreset/')){showRouteConnectingModal();socket.emit('changeurl',{path:clean});}return;}if(!hasSession&&(clean==='main'||clean==='assets'||clean.startsWith('assets/'))){window.location.hash="#/login/";document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');showCaptchaOverlay();return;}if(clean){showRouteConnectingModal();socket.emit('changeurl',{path:clean});}}
 function pathIdFromClean(clean){return clean.replace('site/','').trim();}
 window.addEventListener('hashchange',checkInitialUrlRouting);
 function showRouteConnectingModal(){document.getElementById('route-notify-title').innerText="Connecting to Site";document.getElementById('route-notify-desc').innerText="Redirecting you to the requested URL...";document.getElementById('route-notify-actions').innerHTML="";document.getElementById('modal-route-notify').style.display='flex';}
