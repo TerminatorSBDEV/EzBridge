@@ -4015,6 +4015,9 @@ async function startSiteRecording(){
       siteRecState={active:true,mode:'exe',mediaRecorder:null,chunks:[],stream:null,displayStream:null,startedAt:Date.now(),mimeType:'video/mp4'};
       setSiteRecordingButtonActive();
       const menu=document.getElementById('site-viewer-gear-menu');if(menu)menu.style.display='none';
+      if(res.hasAudio===false){
+        alert("Recording started (video only).\nNo Windows loopback audio device (PyAudioWPatch / Stereo Mix) was detected to capture system/site audio.");
+      }
       return;
     }else if(res&&res.error){
       alert("Native .exe recorder unavailable: "+res.error+"\nFalling back to browser recorder.");
@@ -4030,7 +4033,8 @@ async function startSiteRecording(){
         preferCurrentTab:true,
         selfBrowserSurface:'include',
         surfaceSwitching:'exclude',
-        systemAudio:'include'
+        systemAudio:'include',
+        suppressLocalAudioPlayback:false
       });
       videoTrack=displayStream.getVideoTracks()[0]||null;
       if(videoTrack&&window.CropTarget&&typeof CropTarget.fromElement==='function'&&typeof videoTrack.cropTo==='function'){
@@ -4147,11 +4151,44 @@ function closeRecReadyModal(){
   if(v){v.pause();v.removeAttribute('src');v.load();}
   document.getElementById('modal-site-rec-ready').style.display='none';
 }
-function downloadRecordedVideo(){
-  if(!recResultState.blob||!recResultState.url)return;
+async function downloadRecordedVideo(){
+  if(!recResultState.blob)return;
+  const fname=recResultState.fileName||'ezbridge_recording.mp4';
+  if(isExeMode()&&window.pywebview&&window.pywebview.api){
+    // Fast native path: copy existing local .mp4/.webm via Windows Save As dialog
+    if(recResultState.exePath&&typeof window.pywebview.api.save_recorded_file_dialog==='function'){
+      try{
+        const res=await window.pywebview.api.save_recorded_file_dialog(recResultState.exePath,fname);
+        if(res&&res.ok){alert("Saved video to:\n"+res.savedPath);return;}
+        if(res&&res.cancelled)return;
+        if(res&&res.error)return alert("Failed to save video: "+res.error);
+      }catch(e){return alert("Failed to save video: "+(e&&e.message?e.message:e));}
+    }
+    // Blob path (for in-browser compressed videos inside .exe): stream chunks to Python Save As dialog
+    if(typeof window.pywebview.api.begin_save_blob==='function'){
+      try{
+        const beg=await window.pywebview.api.begin_save_blob(fname);
+        if(beg&&beg.cancelled)return;
+        if(!beg||!beg.ok)return alert((beg&&beg.error)||"Could not open Save dialog.");
+        const ab=await recResultState.blob.arrayBuffer();
+        const bytes=new Uint8Array(ab),chunkSize=512*1024;
+        for(let off=0;off<bytes.length;off+=chunkSize){
+          const slice=bytes.subarray(off,Math.min(bytes.length,off+chunkSize));
+          let bin='';for(let i=0;i<slice.length;i+=8192)bin+=String.fromCharCode.apply(null,slice.subarray(i,i+8192));
+          const wr=await window.pywebview.api.append_save_blob_chunk(beg.token,btoa(bin));
+          if(!wr||!wr.ok)return alert("Failed while saving video chunk.");
+        }
+        const fin=await window.pywebview.api.finish_save_blob(beg.token);
+        if(fin&&fin.ok){alert("Saved video to:\n"+fin.savedPath);return;}
+        return alert((fin&&fin.error)||"Failed to finalize saved video.");
+      }catch(e){return alert("Failed to save video: "+(e&&e.message?e.message:e));}
+    }
+  }
+  // Standard Web browser download
+  if(!recResultState.url)return;
   const a=document.createElement('a');
   a.href=recResultState.url;
-  a.download=recResultState.fileName||'ezbridge_recording.webm';
+  a.download=fname;
   document.body.appendChild(a);
   a.click();
   a.remove();
