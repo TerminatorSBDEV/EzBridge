@@ -2726,7 +2726,7 @@ s.on('eb_serverscript_chunk_response',(data)=>{if(data.index===0)serverScriptChu
 s.on('eb_owner_source_chunk',(data)=>{if(!data||!data.target)return;const t=data.target;if(data.index===0)ownerSourceChunks[t]=[];ownerSourceChunks[t][data.index]=data.chunk;if(ownerSourceChunks[t].filter(x=>x!==undefined).length===data.total){if(t==='ebexe'){const ebEd=document.getElementById('owner-ebexe-editor');if(ebEd)ebEd.value=ownerSourceChunks[t].join('');}else{const ta=document.getElementById('owner-source-textarea');if(ta&&currentOwnerSourceTarget===t)ta.value=ownerSourceChunks[t].join('');}}});
 s.on('eb_server_lockdown',(data)=>{isServerLockdown=true;lockdownUntilTime=data.lockdownUntil;serverActive=false;updateStatusDisplay();});
 s.on('eb_server_battery_depleted',()=>{serverActive=false;isServerSleeping=true;serverSleepReason="Insufficient V-Battery";updateBatteryDisplay(0);updateStatusDisplay();});
-s.on('eb_heartbeat_response',(data)=>{serverActive=data.active;isServerSleeping=Boolean(data.isSleeping);serverSleepReason=data.sleepReason||null;updateStatusDisplay();document.getElementById('online-users-count').innerText=data.users!==undefined?data.users:0;const stEl=document.getElementById('serverscript-status-val');if(stEl){const isOn=(data.activeScripts||0)>0&&data.active&&!data.isSleeping;stEl.innerText=isOn?'ON':'OFF';stEl.style.color=isOn?'#10b981':'#ef4444';}const ramMb=((data.ramUsageBytes||0)/(1024*1024)).toFixed(1);document.getElementById('ram-usage-text').innerText=`${ramMb} MB`;document.getElementById('ram-progress-fill').style.width=`${Math.min(100,Math.floor(((data.ramUsageBytes||0)/(200*1024*1024))*100))}%`;document.getElementById('storage-usage-text').innerText=`${((data.storageBytes||0)/(1024*1024)).toFixed(1)} MB`;if(data.battery!==undefined)updateBatteryDisplay(data.battery);if(data.coins!==undefined)updateCoinsDisplay(data.coins);if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}});
+s.on('eb_heartbeat_response',(data)=>{if(data.globalLockdown!==undefined)applyGlobalLockdownUI(Boolean(data.globalLockdown),data.globalLockdownMsg||GLOBAL_LOCKDOWN_TEXT);serverActive=data.active;isServerSleeping=Boolean(data.isSleeping);serverSleepReason=data.sleepReason||null;updateStatusDisplay();document.getElementById('online-users-count').innerText=data.users!==undefined?data.users:0;const stEl=document.getElementById('serverscript-status-val');if(stEl){const isOn=(data.activeScripts||0)>0&&data.active&&!data.isSleeping;stEl.innerText=isOn?'ON':'OFF';stEl.style.color=isOn?'#10b981':'#ef4444';}const ramMb=((data.ramUsageBytes||0)/(1024*1024)).toFixed(1);document.getElementById('ram-usage-text').innerText=`${ramMb} MB`;document.getElementById('ram-progress-fill').style.width=`${Math.min(100,Math.floor(((data.ramUsageBytes||0)/(200*1024*1024))*100))}%`;document.getElementById('storage-usage-text').innerText=`${((data.storageBytes||0)/(1024*1024)).toFixed(1)} MB`;if(data.battery!==undefined)updateBatteryDisplay(data.battery);if(data.coins!==undefined)updateCoinsDisplay(data.coins);if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}});
 s.on('eb_daily_reward_available',(data)=>{document.getElementById('daily-streak-badge').innerText=`🔥 ${data.streak}`;document.getElementById('daily-reward-coins').innerText=data.reward;document.getElementById('daily-reward-coins-txt').innerText=data.reward;if(data.serverTime)document.getElementById('daily-server-time').innerText=data.serverTime;document.getElementById('modal-daily-rewards').style.display='flex';});
 s.on('eb_shop_success',(data)=>{updateBatteryDisplay(data.newBattery);updateCoinsDisplay(data.newCoins);alert(`${data.productName} purchased successfully!`);});
 s.on('eb_token_shop_success',(data)=>{updateCoinsDisplay(data.newCoins);updateAssistantQuotaUI(data.newTokens,data.resetAt);alert(`${data.productName} purchased successfully!`);});
@@ -3911,6 +3911,7 @@ if(uViewSv)uViewSv.style.display=(userRole==='Owner')?'block':'none';
 if(uCoins)uCoins.style.display=(userRole==='Owner')?'block':'none';
 if(uRole)uRole.style.display=(userRole==='Owner'||userRole==='Dev')?'block':'none';
 if(uRestart)uRestart.style.display=(userRole==='Owner'||userRole==='Dev')?'block':'none';
+const uLB=document.getElementById('btn-univ-local-bots'),uGL=document.getElementById('btn-univ-global-lockdown'),uGA=document.getElementById('btn-univ-global-announce');const isStaffDev=(userRole==='Owner'||userRole==='Dev');if(uLB)uLB.style.display=isStaffDev?'block':'none';if(uGL)uGL.style.display=isStaffDev?'block':'none';if(uGA)uGA.style.display=isStaffDev?'block':'none';
 if(uBan)uBan.style.display=(userRole==='Owner'||userRole==='Dev'||userRole==='Admin')?'block':'none';
 if(uMgmt)uMgmt.style.display=(userRole==='Owner'||userRole==='Dev'||userRole==='Admin')?'block':'none';
 if(userRole==='Owner'){tag.innerHTML=`<span class="role-tag role-owner">OWNER</span>`;if(btnReports)btnReports.style.display='block';}else if(userRole==='Dev'){tag.innerHTML=`<span class="role-tag role-dev">DEVELOPER</span>`;if(btnReports)btnReports.style.display='block';}else if(userRole==='Admin'){tag.innerHTML=`<span class="role-tag role-admin">ADMIN</span>`;}else{tag.innerHTML="";}}
@@ -4888,6 +4889,66 @@ You can connect scripts directly without creating a virtual server by passing an
 - Supports both WebSocket (socket.emit("join_virtual_server", { key: bridge }) then RemoteEvent) and HTTP (POST ${PUBLIC_TUNNEL_URL}/remote with header "auth-token" or "bridge": bridge).
 - Pure relay bridge: the server does NOT validate or calculate anything (easier to cheat than ServerScripts), and relays every packet to all other clients in that session.
 - Rate Limit / DDoS Protection: sending > 1 MB/s (1,048,576 bytes/s) or > 60 packets/s silently blocks that IP from sending or receiving packets in that specific P2P session for 5 minutes. HTTP client queue max: 200 events (expires after 30s idle).
+
+  - Python Terminal Video Download API: eb_download_video(url, ismp3=True/False, output_name=None) (REQUIRED boolean ismp3: True=MP3, False=MP4; max 3 concurrent downloads per server or AI user; max 10 min / 50MB).
+
+==================================================
+9 - VOICE CHAT ROOMS (EZBRIDGE pcm10 COMPRESSION METHOD)
+==================================================
+Use EzBridge's exact 10-bit packed PCM (pcm10) audio compression to build low-bandwidth multiplayer voice chat rooms over WebSocket RemoteEvents (reduces PCM bandwidth by 37.5%):
+
+1) Client Audio Capture & Compression:
+   - Capture mic at 16000 Hz mono:
+     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+     const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+     const src = ctx.createMediaStreamSource(stream);
+     const proc = ctx.createScriptProcessor(4096, 1, 1);
+     const muteG = ctx.createGain(); muteG.gain.value = 0;
+     src.connect(proc); proc.connect(muteG); muteG.connect(ctx.destination);
+   - Convert float32 [-1, 1] -> int16 (skip silent frames where peak < 0.01).
+   - Pack 4x int16 samples into 5 bytes (10-bit unsigned each) and base64-encode:
+     function encodePcm10(i16) {
+       const groups = Math.floor(i16.length / 4), out = new Uint8Array(groups * 5);
+       let i = 0, o = 0;
+       for (let g = 0; g < groups; g++) {
+         const u0 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));
+         const u1 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));
+         const u2 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));
+         const u3 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));
+         out[o++] = u0 & 0xFF;
+         out[o++] = ((u0 >> 8) & 0x03) | ((u1 & 0x3F) << 2);
+         out[o++] = ((u1 >> 6) & 0x0F) | ((u2 & 0x0F) << 4);
+         out[o++] = ((u2 >> 4) & 0x3F) | ((u3 & 0x03) << 6);
+         out[o++] = (u3 >> 2) & 0xFF;
+       }
+       let bin = ""; for (let k = 0; k < out.length; k++) bin += String.fromCharCode(out[k]);
+       return btoa(bin);
+     }
+   - Split base64 into chunks <= 12000 chars and emit via RemoteEvent:
+     socket.emit("RemoteEvent", { type: "vc_audio", data: { roomId, seq, index, total, chunk, sampleRate } });
+
+2) Client Decompression & Jitter-Buffered Playback:
+   - Reassemble chunks by (fromId + "_" + seq) until parts.filter(Boolean).length === total.
+   - Decode 5 bytes -> 4x float32 samples:
+     function decodePcm10(b64) {
+       const bin = atob(b64), u8 = new Uint8Array(bin.length);
+       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+       const groups = Math.floor(u8.length / 5), out = new Float32Array(groups * 4);
+       let o = 0;
+       for (let i = 0; i < groups * 5; i += 5) {
+         const b0=u8[i], b1=u8[i+1], b2=u8[i+2], b3=u8[i+3], b4=u8[i+4];
+         out[o++] = Math.max(-1, Math.min(1, ((b0 | ((b1 & 0x03) << 8)) - 512) / 512));
+         out[o++] = Math.max(-1, Math.min(1, (((b1 >> 2) | ((b2 & 0x0F) << 6)) - 512) / 512));
+         out[o++] = Math.max(-1, Math.min(1, (((b2 >> 4) | ((b3 & 0x3F) << 4)) - 512) / 512));
+         out[o++] = Math.max(-1, Math.min(1, (((b3 >> 6) | (b4 << 2)) - 512) / 512));
+       }
+       return out;
+     }
+   - Play via per-sender jitter buffer (nextPlayMap[fromId]): if nt < now + 0.008 set nt = now + 0.09 (ramp in first 48 samples to prevent clicks); if nt > now + 0.55 reset nt = now + 0.14. Schedule AudioBufferSourceNode at nt and advance nextPlayMap[fromId] = nt + buf.duration.
+
+3) ServerScript Room Logic (Max 10 Members, Host Kick):
+   - Store rooms[roomId] = { id: roomId, hostId: evt.connectionId, members: { [connId]: { id, nick, lastSeen } } }.
+   - Events: vc_create (creates room, assigns creator as hostId), vc_join (rejects if Object.keys(room.members).length >= 10), vc_leave (transfers hostId to next member or deletes empty room), vc_kick (hostId-only, sends vc_kicked to target and removes them), vc_ping (every 4s; remove inactive members after 15s on tick), vc_audio (validate chunk <= 20000 chars and relay ONLY to other members in the same room via Server.send).
 
 Examples:
 1 - HTML Client Script (Multiplayer Coin Collector):
