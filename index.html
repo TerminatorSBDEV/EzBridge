@@ -273,6 +273,17 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 </div>
 </div>
 </div>
+<div id="modal-assistant-used-prompt" class="overlay" style="display:none;z-index:9999994;">
+<div class="card" style="max-width:640px;width:95%;text-align:left;">
+<h3 style="margin-bottom:6px;color:var(--yellow);">Used Self-Generated Prompt</h3>
+<div id="used-prompt-meta" style="font-size:0.76rem;color:var(--muted);font-family:monospace;margin-bottom:8px;">0 lines</div>
+<textarea id="used-prompt-textarea" class="code-box" readonly rows="14" style="width:100%;height:300px;resize:none;box-sizing:border-box;white-space:pre-wrap;"></textarea>
+<div style="display:flex;gap:8px;margin-top:10px;">
+<button class="btn" style="flex:1;" onclick="copyText('used-prompt-textarea')">Copy Prompt</button>
+<button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('modal-assistant-used-prompt').style.display='none'">Close</button>
+</div>
+</div>
+</div>
 <div id="modal-tutorial" class="overlay" style="display:none;z-index:9999950;background:rgba(2,4,12,0.55);backdrop-filter:blur(3px);">
 <div class="card" style="max-width:460px;width:92%;border-color:#eab308 !important;border-top:3px solid #eab308 !important;box-shadow:0 0 36px rgba(234,179,8,0.32);">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1530,6 +1541,9 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <button class="btn btn-purple" id="btn-server-mgmt" onclick="openServerMgmtModal()">Server Management</button>
 <button class="btn btn-danger" id="btn-ban-user" onclick="openBanUserModal()">Ban User</button>
 <button class="btn btn-purple" id="btn-role-mgr" onclick="openRoleManagerModal()">Role Manager</button>
+<button class="btn btn-green" id="btn-univ-local-bots" style="display:none;" onclick="toggleLocalBotsSubmit()">Local Bots: ON</button>
+<button class="btn btn-danger" id="btn-univ-global-lockdown" style="display:none;" onclick="toggleGlobalLockdownSubmit()">Server Lockdown: OFF</button>
+<button class="btn btn-yellow" id="btn-univ-global-announce" style="display:none;" onclick="openGlobalAnnouncementModal()">Global Announcement</button>
 <button class="btn btn-secondary" id="btn-univ-restart" onclick="restartNodeOnly()">Restart node</button>
 </div>
 <button class="btn btn-secondary" onclick="closeUniversalPanelModal()">Close</button>
@@ -1549,6 +1563,29 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <button class="btn btn-secondary" onclick="closeUpdateUnivServerModal()">Cancel</button>
 </div>
 </div>
+</div>
+<div id="modal-global-announcement" class="overlay" style="display:none;z-index:9999995;">
+<div class="card" style="max-width:460px;width:94%;text-align:left;">
+<h3 style="text-align:center;color:var(--yellow);">Global Announcement</h3>
+<div class="settings-item">
+<label>Announcement Message (lasts 30 seconds for everyone):</label>
+<textarea id="global-ann-input" rows="4" maxlength="1000" placeholder="Write your announcement to all EzBridge users..." style="white-space:pre-wrap;margin:0;"></textarea>
+</div>
+<div style="display:flex;gap:10px;margin-top:12px;">
+<button class="btn btn-yellow" style="flex:1;" onclick="sendGlobalAnnouncementSubmit()">Send</button>
+<button class="btn btn-secondary" style="flex:1;" onclick="closeGlobalAnnouncementModal()">Cancel</button>
+</div>
+</div>
+</div>
+<div id="global-ann-popup" style="display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);width:92%;max-width:500px;background:#09090d;border:2px solid #eab308;box-shadow:0 8px 30px rgba(0,0,0,0.92);z-index:99999996;padding:14px;text-align:left;">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+<b style="color:#eab308;font-size:0.86rem;letter-spacing:0.6px;">📢 EZBRIDGE ANNOUNCEMENT</b>
+<span id="global-ann-timer" style="font-family:monospace;font-size:0.75rem;color:#fde047;">30s</span>
+</div>
+<div id="global-ann-body" style="font-size:0.88rem;color:#ffffff;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin-bottom:8px;"></div>
+<div id="global-ann-author" style="font-size:0.72rem;color:#94a3b8;margin-bottom:8px;"></div>
+<div style="width:100%;height:3px;background:#1e293b;margin-bottom:10px;"><div id="global-ann-bar" style="width:100%;height:100%;background:#eab308;transition:width 0.2s linear;"></div></div>
+<button class="btn btn-secondary" style="margin:0;padding:6px 14px;" onclick="dismissGlobalAnnouncement()">Dismiss</button>
 </div>
 <div id="modal-update-terminal" class="overlay" style="display:none;">
 <div class="card" style="max-width:650px;">
@@ -1623,6 +1660,10 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 </div>
 <div id="dashboard" class="card" style="display:none;width:510px;max-width:94vw;">
 <button id="btn-download-exe" class="btn btn-exe-glow" style="margin:0 0 12px 0;" onclick="downloadEzBridgeExe()">⬇ Download EzBridge.exe</button>
+<div id="global-lockdown-banner" class="banner-lockdown" style="display:none;border-color:#ef4444 !important;background:rgba(239,68,68,0.18);color:#fecaca;">
+<div style="font-weight:bold;margin-bottom:4px;color:#fef08a;">⚠ EZBRIDGE SERVER LOCKDOWN ⚠</div>
+<div id="global-lockdown-banner-text">Warning: EzBridge has entered into a lockdown state where its discord bot and all servers will stop working, even bots, but you will still be able to interact with other users and chats.</div>
+</div>
 <div id="lockdown-banner-display" class="banner-lockdown" style="display:none;">
 <div style="font-weight:bold;margin-bottom:4px;">⚠ YOUR SERVER EXCEEDED ITS RAM LIMIT ⚠</div>
 <div>Your server has been temporarily disabled because it exceeded the 200 MB RAM limit. Don't worry—it will recover automatically once the cooldown ends. You can still edit and manage it, though client connections are paused.</div>
@@ -1769,38 +1810,29 @@ PING: <span id="metric-ping">50</span>ms | RX: <span id="metric-rx">0.0</span>kb
 </div>
 </div>
 <div id="modal-code" class="overlay" style="display:none;">
-<div class="card" style="max-width:750px;max-height:85vh;display:flex;flex-direction:column;overflow-y:auto;">
+<div class="card" style="max-width:680px;width:95%;max-height:85vh;display:flex;flex-direction:column;overflow-y:auto;">
 <h3>Code Examples</h3>
 <div id="http-disclaimer" class="disclaimer" style="display:none;">DISCLAIMER: It's recommended that each client uses a temporary identifier so your scripts and projects know who is sending each request (optional).</div>
-<div class="example-hdr first"><span>1. Multiplayer Coin Collector - Client HTML:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-coin-client')">Copy</button></div>
-<textarea id="example-coin-client" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div class="example-subhdr"><span>1. Multiplayer Coin Collector - ServerScript:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-coin-server')">Copy</button></div>
-<textarea id="example-coin-server" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div class="example-hdr"><span>2. Test Your Guns - Client Script:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-code-client')">Copy</button></div>
-<textarea id="example-code-client" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div class="example-subhdr"><span>2. Test Your Guns - ServerScript:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-code-server')">Copy</button></div>
-<textarea id="example-code-server" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div id="http-extra-example-container" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:10px;">
-<div class="example-subhdr" style="margin-top:0;"><span>3. HTTP State-Based Global Chat - Client Script:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-http-chat-client')">Copy</button></div>
-<textarea id="example-http-chat-client" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div class="example-subhdr"><span>3. HTTP State-Based Global Chat - ServerScript:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-http-chat-server')">Copy</button></div>
-<textarea id="example-http-chat-server" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-</div>
-<div class="example-hdr"><span>4. Verify Client ID - Client Script:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-verify-client')">Copy</button></div>
-<textarea id="example-verify-client" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div class="example-subhdr"><span>4. Verify Client ID - ServerScript:</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-verify-server')">Copy</button></div>
-<textarea id="example-verify-server" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div class="example-hdr"><span>Dynamic Tunnel URL Auto-Loader (HTTP/WS):</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-dynamic-tunnel')">Copy</button></div>
-<textarea id="example-dynamic-tunnel" class="code-box" readonly rows="6" style="width:100%;height:130px;border:none;resize:none;"></textarea>
-<div class="example-hdr"><span>Client-to-Client P2P Tunnel (WS &amp; HTTP, 8–20 char bridge):</span><button class="btn btn-secondary" style="width:auto;margin:0;padding:3px 12px;font-size:0.75rem;" onclick="copyText('example-p2p-tunnel')">Copy</button></div>
-<textarea id="example-p2p-tunnel" class="code-box" readonly rows="8" style="width:100%;height:160px;border:none;resize:none;"></textarea>
-<div style="display:flex;gap:10px;margin-top:10px;">
+<div id="examples-cards-container" style="display:flex;flex-direction:column;gap:12px;text-align:left;"></div>
+<div style="display:flex;gap:10px;margin-top:12px;">
 <button class="btn btn-secondary" onclick="closeGameCode()">Back</button>
+</div>
+</div>
+</div>
+<div id="modal-view-example-script" class="overlay" style="display:none;z-index:2680;">
+<div class="card" style="max-width:740px;width:95%;text-align:left;">
+<h3 id="view-example-title" style="margin-bottom:8px;">View Script</h3>
+<textarea id="view-example-textarea" class="code-box" readonly rows="16" style="width:100%;height:340px;resize:none;box-sizing:border-box;"></textarea>
+<div style="display:flex;gap:10px;margin-top:10px;">
+<button class="btn" style="flex:1;" onclick="copyText('view-example-textarea')">Copy Script</button>
+<button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('modal-view-example-script').style.display='none'">Close</button>
 </div>
 </div>
 </div>
 <script>
 let PUBLIC_TUNNEL_URL="";
+let hasCompletedInitialSync=false,isGlobalLockdown=false,localBotsEnabledUI=true,globalAnnTimerInt=null,exampleScriptsStore={};
+const GLOBAL_LOCKDOWN_TEXT="Warning: EzBridge has entered into a lockdown state where its discord bot and all servers will stop working, even bots, but you will still be able to interact with other users and chats.";
 const BASE_SITE_URL="https://terminatorsbdev.github.io/EzBridge/";
 let captchaSessionId=localStorage.getItem("eb_captcha_sid")||"",captchaGen=0,captchaFrameW=320,captchaFrameH=220,lastCaptchaCursorSent=0;
 let ownerId=getCookie("eb_owner_id")||"",googleSub=null,googleEmail=null,ezbridgeUsername=null,userLinkedEmail=null,activeUserId="",userRole="None",serverKey="",userAIKey=null,userAIKeyStatus=null,serverActive=false,isServerSleeping=false,serverSleepReason=null,serverType="websocket",serverSettings={},currentServerScript="",consoleLogsCache=[],isCaptchaTagged=false,currentProfile={displayName:"User_123456789",pfpData:"",description:""},cachedUserProfiles={},profileChunkPending={},profileFetchInFlight={},cachedAssetsRam={},userAssetsMeta={},currentCoins=0,currentBatteryMb=100,stagedPfpBase64=null,stagedAssetBase64=null,stagedAssetDuration=null,currentEditingAssetId=null,currentViewingPublicAssetId=null,pendingDeviceDownloadAssetId=null,currentAssetCost=0,userTotalAssetBytes=0;
@@ -2461,6 +2493,10 @@ s.onAny((event,...args)=>{try{rxBytesAccum+=new Blob([JSON.stringify(args)]).siz
 s.on('connect',()=>{connErrorCount=0;document.getElementById('overlay-timeout-error').style.display='none';s.emit('eb_sync_session',{ownerId,captchaSessionId});s.emit('eb_active_ping');if(!cachedAssetsRam[1])s.emit('RemoteEvent',{type:'eb_asset_get_1'});if(!cachedAssetsRam[4])s.emit('RemoteEvent',{type:'eb_asset_get_4'});if(!cachedAssetsRam[10])s.emit('RemoteEvent',{type:'eb_asset_get_10'});if(!cachedAssetsRam[11])s.emit('RemoteEvent',{type:'eb_asset_get_11'});if(!cachedAssetsRam[13])s.emit('RemoteEvent',{type:'eb_asset_get_13'});});
 s.on('connect_error',async()=>{connErrorCount++;if(connErrorCount%3===0){const fresh=await fetchLatestTunnelUrl();if(fresh&&fresh!==PUBLIC_TUNNEL_URL){PUBLIC_TUNNEL_URL=fresh;s.io.uri=fresh;s.disconnect().connect();}}});
 setInterval(()=>{if(s&&s.connected)s.emit('eb_active_ping');},4000);
+s.on('eb_global_flags_update',(d)=>{if(!d)return;if(d.localBotsEnabled!==undefined)localBotsEnabledUI=Boolean(d.localBotsEnabled);if(d.globalServerLockdown!==undefined)applyGlobalLockdownUI(Boolean(d.globalServerLockdown),d.message||GLOBAL_LOCKDOWN_TEXT);updateDevFlagsButtonsUI();});
+s.on('eb_global_lockdown_changed',(d)=>{if(!d)return;applyGlobalLockdownUI(Boolean(d.active),d.message||GLOBAL_LOCKDOWN_TEXT);});
+s.on('eb_global_announcement',(d)=>{if(d&&d.message)showGlobalAnnouncementPopup(d);});
+s.on('eb_assistant_used_prompt',(d)=>{if(d&&d.prompt){window._ebActiveUsedPrompt={prompt:d.prompt,lines:d.lines||d.prompt.split(/\r?\n/).length};}});
 s.on('eb_active_users_update',(d)=>{const el=document.getElementById('global-active-users-count');if(el)el.innerText=d.count||0;});
 s.on('eb_sites_online_update',(onlineMap)=>{if(onlineMap&&publishedSitesCache.length>0){publishedSitesCache.forEach(site=>{if(onlineMap[site.id]!==undefined)site.onlineCount=onlineMap[site.id];});renderPublishedSitesList(publishedSitesCache);}});
 s.on('eb_punish_refresh',()=>{window.location.reload();});
@@ -2663,7 +2699,7 @@ s.on('eb_password_reset_complete',()=>{
 s.on('changeurl_response',(data)=>{hideRouteConnectingModal();if(!data.valid){if(data.requiresAuth){showRouteNotifyModal("You do not have access to this page.","Please make sure you are logged into EzBridge to access this content.",[{label:"Back to login page",action:()=>{navigateToPath('login');}}]);}else{showRouteNotifyModal(data.error||"DIRECTORY NOT FOUND!",data.description||"It looks like you entered an invalid EzBridge directory or one that doesn't exist.",[{label:"RETURN TO EZBRIDGE",action:()=>{navigateToPath('main');}}]);}return;}const path=data.path;if(path==='main'){if(serverKey||userSkippedServerSetup||(ezbridgeUsername||googleSub))showDashboard();else openSetupUI();}else if(path==='login'){if(serverKey||ezbridgeUsername||googleSub){showRouteNotifyModal("Login Notice","It looks like you navigated to the login/signup page. Would you like to log out of your EzBridge account or return to the main dashboard?",[{label:"Log out",action:()=>{accountLogout();}},{label:"Back to main page",action:()=>{navigateToPath('main');}}]);}else{document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');showCaptchaOverlay();}}else if(path.startsWith('passwordreset/')){const pTok=path.replace('passwordreset/','').trim();pendingPasswordResetToken=pTok;socket.emit('eb_validate_password_reset',{token:pTok});}else if(path.startsWith('signupauth/')){const tok=path.replace('signupauth/','').trim();if(tok.length===60){pendingExeGoogleAuthToken=tok;socket.emit('eb_exe_validate_google_token',{token:tok});}else{alert("Invalid desktop login token.");navigateToPath((serverKey||ezbridgeUsername||googleSub)?'main':'login');}}else if(path==='sites'){openSeeAndPublishModal();}else if(path.startsWith('site/')){const sId=path.replace('site/','').trim();if(currentActiveSiteId!==sId&&!siteEnterCancelled)accessSite(sId);}else if(path==='assets'){openAssetsModal();}else if(path.startsWith('assets/edit/')){openAssetEditForm(path.replace('assets/edit/','').trim(),data);}});
 s.on('eb_cookie_cache_verified',(data)=>{if(data.valid&&data.shouldRefresh){hideLoadingScreen();document.getElementById('overlay-ezbridge-logging').style.display='none';setTimeout(()=>{window.location.reload();},500);}});
 s.on('eb_auth_reload_confirmed',()=>{setTimeout(()=>{window.location.reload();},500);});
-s.on('session_verified',(data)=>{syncDone=true;if(typeof syncRetryInt!=='undefined')clearInterval(syncRetryInt);clearTimeout(initTimeout);document.getElementById('overlay-sync').style.display='none';document.getElementById('overlay-timeout-error').style.display='none';if(data.banned){document.getElementById('ban-days-text').innerText=data.banInfo.days?`${data.banInfo.days} day(s)`:"Permanent";document.getElementById('overlay-banned-app').style.display='flex';s.disconnect();return;}const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;else pendingTutorialOnDashboard=false;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireEmail2FA!==undefined){const sel=document.getElementById('cfg-login-2fa');if(sel)sel.value=String(data.requireEmail2FA);}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);const hashStr=window.location.hash||'',clean=hashStr.replace(/^#?\/?/g,'').replace(/\/+$/,''),isPublicRoute=(clean==='sites'||clean.startsWith('site/')||clean.startsWith('assets/edit/')||clean.startsWith('signupauth/')||clean.startsWith('passwordreset/'));if(data.hasServer){applyFullAuthState(data,false);}else if(data.isLoggedIn){activeUserId=uid;userRole=data.role||"None";if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=true;applyRolePermissions();s.emit('eb_social_get_state');onboardingState={isNewAccount:false,needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};if(!isPublicRoute){runAccountOnboardingFlow();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}else{activeUserId=uid;if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=false;if(!isPublicRoute){showCaptchaOverlay();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}});
+s.on('session_verified',(data)=>{syncDone=true;if(typeof syncRetryInt!=='undefined')clearInterval(syncRetryInt);clearTimeout(initTimeout);document.getElementById('overlay-sync').style.display='none';document.getElementById('overlay-timeout-error').style.display='none';if(data.banned){document.getElementById('ban-days-text').innerText=data.banInfo.days?`${data.banInfo.days} day(s)`:"Permanent";document.getElementById('overlay-banned-app').style.display='flex';s.disconnect();return;}if(data.globalLockdown!==undefined)applyGlobalLockdownUI(Boolean(data.globalLockdown),data.globalLockdownMsg||GLOBAL_LOCKDOWN_TEXT);if(data.localBotsEnabled!==undefined){localBotsEnabledUI=Boolean(data.localBotsEnabled);updateDevFlagsButtonsUI();}if(hasCompletedInitialSync){if(data.coins!==undefined)updateCoinsDisplay(data.coins);if(data.server){serverActive=data.server.active;isServerSleeping=Boolean(data.server.isSleeping);serverSleepReason=data.server.sleepReason||null;updateStatusDisplay();}if(currentActiveSiteId)s.emit('eb_site_active_ping',{siteId:currentActiveSiteId});return;}hasCompletedInitialSync=true;const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;else pendingTutorialOnDashboard=false;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireEmail2FA!==undefined){const sel=document.getElementById('cfg-login-2fa');if(sel)sel.value=String(data.requireEmail2FA);}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);const hashStr=window.location.hash||'',clean=hashStr.replace(/^#?\/?/g,'').replace(/\/+$/,''),isPublicRoute=(clean==='sites'||clean.startsWith('site/')||clean.startsWith('assets/edit/')||clean.startsWith('signupauth/')||clean.startsWith('passwordreset/'));if(data.hasServer){applyFullAuthState(data,false);}else if(data.isLoggedIn){activeUserId=uid;userRole=data.role||"None";if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=true;applyRolePermissions();s.emit('eb_social_get_state');onboardingState={isNewAccount:false,needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};if(!isPublicRoute){runAccountOnboardingFlow();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}else{activeUserId=uid;if(data.username)ezbridgeUsername=data.username;if(data.email)userLinkedEmail=data.email;if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();isCaptchaTagged=false;if(!isPublicRoute){showCaptchaOverlay();}else{isGuestMode=true;}if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);checkInitialUrlRouting();restorePendingVerificationCheck();}});
 s.on('google_login_verified',(data)=>{const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);if(!data.hasServer){hideLoadingScreen();clearPendingVerificationState();document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');ownerId=data.ownerId;activeUserId=uid;userRole=data.role||"None";googleEmail=data.email||googleEmail;googleSub=data.googleSub||data.email||data.ownerId;ezbridgeUsername=data.username||null;userLinkedEmail=data.email||userLinkedEmail;setCookie("eb_owner_id",ownerId,365);isCaptchaTagged=true;if(data.aiKey!==undefined){userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);applyRolePermissions();socket.emit('eb_social_get_state');pendingDailyRewardForNewServer=data.dailyReward;if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);onboardingState={isNewAccount:Boolean(data.isNewAccount),needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};runAccountOnboardingFlow();}else{applyFullAuthState(data,true);}});
 s.on('eb_ezbridge_auth_success',(data)=>{const uid=data.userId||data.ownerId;if(data.showTutorial&&!isTutorialLocallyDone(uid))pendingTutorialOnDashboard=true;if(data.serverDateTime){const dtEl=document.getElementById('server-datetime-text');if(dtEl)dtEl.innerText=data.serverDateTime;}if(data.requireAiPermissions!==undefined)updateAssistantPermsUI(data.requireAiPermissions);if(data.showTosButton!==undefined)applyTosButtonVisibility(data.showTosButton);if(data.exeSettings){exeSettings=Object.assign(exeSettings,data.exeSettings);try{localStorage.setItem('eb_exe_settings',JSON.stringify(exeSettings));}catch(e){}}userSkippedServerSetup=Boolean(data.skippedServerSetup);document.getElementById('overlay-ezbridge-logging').style.display='none';clearPendingVerificationState();hideLoadingScreen();if(!data.hasServer){pendingDailyRewardForNewServer=data.dailyReward;document.querySelectorAll('.overlay').forEach(el=>el.style.display='none');ownerId=data.ownerId;activeUserId=uid;userRole=data.role||"None";ezbridgeUsername=data.username;userLinkedEmail=data.email;setCookie("eb_owner_id",ownerId,365);isCaptchaTagged=true;if(data.aiKey!==undefined){userAIKey=data.aiKey||null;userAIKeyStatus=data.aiKeyStatus||null;updateAIKeyDashboardDisplay();}if(data.offlineEmailMode){const emSel=document.getElementById('cfg-offline-email-mode');if(emSel)emSel.value=data.offlineEmailMode;}if(data.profile)updateLocalProfileUI(data.profile);if(data.coins!==undefined)updateCoinsDisplay(data.coins);applyRolePermissions();socket.emit('eb_social_get_state');if(data.activeCall)restoreActiveCall(data.activeCall);if(data.incomingCall)interruptForIncomingCall(data.incomingCall);onboardingState={isNewAccount:Boolean(data.isNewAccount),needsCredentials:Boolean(data.needsCredentials),hasServer:false,skippedServerSetup:Boolean(data.skippedServerSetup),profileCustomized:Boolean(data.profileCustomized)};runAccountOnboardingFlow();}else{applyFullAuthState(data,true);}});
 s.on('eb_login_2fa_required',(data)=>{document.getElementById('overlay-ezbridge-logging').style.display='none';hideLoadingScreen();openEmailVerifyModal(false,true,data.email,Boolean(data.isGoogle));});
@@ -2788,7 +2824,7 @@ s.on('eb_assistant_browser_cmd_status',(data)=>{
 s.on('eb_assistant_done',(data)=>{
   finishAssistantGen();
   activeBrowserCmdMsgIdx=null;
-  const newItem={role:'assistant',taskId:data.taskId||null,step:1,text:data.text||'',thinking:data.thinking||'',showThinking:false,command:data.command||null,code:data.code||'',shouldContinue:Boolean(data.shouldContinue),modelCfg:data.modelCfg||null,chatId:data.chatId||assistantChatId||null,execCmds:[],pyCmds:[],outputFiles:Array.isArray(data.outputFiles)?data.outputFiles:[]};
+  const __upData=data.usedPrompt||(window._ebActiveUsedPrompt&&window._ebActiveUsedPrompt.prompt)||'';const __upLines=data.usedPromptLines||(window._ebActiveUsedPrompt&&window._ebActiveUsedPrompt.lines)||0;window._ebActiveUsedPrompt=null;const newItem={role:'assistant',taskId:data.taskId||null,step:1,text:data.text||'',thinking:data.thinking||'',showThinking:false,command:data.command||null,code:data.code||'',shouldContinue:Boolean(data.shouldContinue),modelCfg:data.modelCfg||null,chatId:data.chatId||assistantChatId||null,execCmds:[],pyCmds:[],outputFiles:Array.isArray(data.outputFiles)?data.outputFiles:[],usedPrompt:__upData,usedPromptLines:__upLines};
   assistantHistory.push(newItem);
   const newIdx=assistantHistory.length-1;
   if(!assistantRequirePerms&&newItem.command){
@@ -4061,6 +4097,7 @@ function renderAssistantHistory(){
       const pyCmdsHtml=renderAssistantPyCmdsHtml(m.pyCmds);
       const execCmdsHtml=renderAssistantExecCmdsHtml(m.execCmds);
       const outFilesHtml=renderAiFileCardsHtml(m.outputFiles);
+      const usedPromptBtnHtml=(m.usedPrompt&&String(m.usedPrompt).trim())?`<div style="margin-top:6px;"><button type="button" class="btn btn-yellow" style="width:auto;margin:0;padding:4px 12px;font-size:0.74rem;" onclick="openUsedPromptModal(${idx})">See used prompt</button></div>`:'';
       let cmdHtml='';
       if(m.command&&!m.cmdHandled){
         let q="The AI is requesting your approval to create an app.";
@@ -4078,7 +4115,7 @@ function renderAssistantHistory(){
         cmdHtml=`<div style="margin-top:8px;padding:8px;background:#020617;border:1px solid var(--border);"><div style="font-size:0.8rem;font-weight:bold;margin-bottom:6px;">${q}</div><div style="display:flex;gap:8px;"><button class="btn btn-green" style="margin:0;padding:4px 10px;font-size:0.75rem;" onclick="handleAssistantCmd(${idx},true)">ALLOW</button><button class="btn btn-danger" style="margin:0;padding:4px 10px;font-size:0.75rem;" onclick="handleAssistantCmd(${idx},false)">DENY</button></div></div>`;
       }
       const msgHtml=(m.text&&m.text.trim())?`<div>${renderAssistantMarkdown(m.text)}</div>`:'';
-      div.innerHTML=`<div style="font-size:0.7rem;color:var(--green);font-weight:bold;">EzBridge AI</div>${thinkHtml}${msgHtml}${pyCmdsHtml}${execCmdsHtml}${outFilesHtml}${cmdHtml}`;
+      div.innerHTML=`<div style="font-size:0.7rem;color:var(--green);font-weight:bold;">EzBridge AI</div>${thinkHtml}${msgHtml}${usedPromptBtnHtml}${pyCmdsHtml}${execCmdsHtml}${outFilesHtml}${cmdHtml}`;
     }
     box.appendChild(div);
   });
@@ -4249,7 +4286,7 @@ function sendCallStreamPacket(kind,b64,mimeType,volumeDb,sampleRate){if(!activeC
 function handleIncomingCallStreamChunk(data){if(!activeCall||activeCall.callId!==data.callId)return;const senderKey=data.fromId||'p',key=`${senderKey}_${data.kind}_${data.seq}`;if(!callStreamChunks[key])callStreamChunks[key]={chunks:[],total:data.total,ts:Date.now()};callStreamChunks[key].chunks[data.index]=data.chunk;if(callStreamChunks[key].chunks.filter(Boolean).length===data.total){const full=callStreamChunks[key].chunks.join('');delete callStreamChunks[key];if(data.kind==='mic'||data.kind==='screen_audio'){ensureCallPlayCtx();const streamSlot=`${senderKey}_${data.kind}`;if(data.mimeType==='audio/pcm'){try{const ab=base64ToArrayBuffer(full),i16=new Int16Array(ab),sr=Number(data.sampleRate)||16000,audioBuf=callPlayCtx.createBuffer(1,i16.length,sr),ch=audioBuf.getChannelData(0);let peak=0;for(let i=0;i<i16.length;i++){const v=i16[i]/32768;ch[i]=v;if(Math.abs(v)>peak)peak=Math.abs(v);}const now=callPlayCtx.currentTime;let nextT=callNextPlayTimeMap[streamSlot]||0,underrun=false;if(nextT<now+0.008){nextT=now+0.09;underrun=true;}else if(nextT>now+0.55){nextT=now+0.14;underrun=true;}if(underrun){const ramp=Math.min(48,ch.length);for(let i=0;i<ramp;i++)ch[i]*=(i/ramp);}const src=callPlayCtx.createBufferSource();src.buffer=audioBuf;src.connect(callPlayCtx.destination);src.start(nextT);callNextPlayTimeMap[streamSlot]=nextT+audioBuf.duration;if(data.kind==='mic'&&peak>0.03){const ring=document.getElementById(activeCall.isGroup?`call-ring-peer-${data.fromId}`:'call-ring-peer');if(ring){ring.classList.add('speaking');if(callSilenceTimer)clearTimeout(callSilenceTimer);callSilenceTimer=setTimeout(()=>ring.classList.remove('speaking'),500);}}}catch(e){}}else{callPlayCtx.decodeAudioData(base64ToArrayBuffer(full)).then(audioBuf=>{const src=callPlayCtx.createBufferSource();src.buffer=audioBuf;src.connect(callPlayCtx.destination);const now=callPlayCtx.currentTime;let nextT=callNextPlayTimeMap[streamSlot]||0;if(nextT<now+0.008)nextT=now+0.09;else if(nextT>now+0.55)nextT=now+0.14;src.start(nextT);callNextPlayTimeMap[streamSlot]=nextT+audioBuf.duration;}).catch(()=>{try{new Audio(`data:${data.mimeType||'audio/webm'};base64,${full}`).play().catch(()=>{});}catch(e){}});}}else{if(activeCall.isGroup){const p=(activeCall.participants||[]).find(x=>x.userId===data.fromId);if(!p||!p.media||(!p.media.cam&&!p.media.screen))return;}else{if(!activeCall.peerMedia||(!activeCall.peerMedia.cam&&!activeCall.peerMedia.screen))return;}const url=`data:${data.mimeType||'image/jpeg'};base64,${full}`;if(activeCall.isGroup){activeCall.peerFrames[data.fromId]=url;const img=document.getElementById(`call-peer-video-${data.fromId}`);if(img)img.src=url;else renderCallPeers();}else{activeCall.peerFrameUrl=url;const img=document.getElementById('call-peer-video-img');if(img)img.src=url;else renderCallPeers();}const fsImg=document.getElementById('call-fullscreen-img');if(fsImg&&document.getElementById('modal-call-fullscreen').style.display==='flex'&&(!callFullscreenPeerId||callFullscreenPeerId===data.fromId))fsImg.src=url;}}const now=Date.now();for(let k in callStreamChunks){if(now-callStreamChunks[k].ts>4000)delete callStreamChunks[k];}}
 function escapeHtml(str){return String(str||'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function copyTextValue(text){navigator.clipboard.writeText(text);alert(`Copied to clipboard: ${text}`);}
-function openUniversalPanelModal(){if(userRole!=='Owner'&&userRole!=='Dev'&&userRole!=='Admin')return alert("Permission denied! Admin/Dev/Owner only.");applyRolePermissions();document.getElementById('modal-universal-panel').style.display='flex';}
+function openUniversalPanelModal(){if(userRole!=='Owner'&&userRole!=='Dev'&&userRole!=='Admin')return alert("Permission denied! Admin/Dev/Owner only.");applyRolePermissions();if((userRole==='Owner'||userRole==='Dev')&&socket&&socket.connected)socket.emit('eb_get_global_flags');updateDevFlagsButtonsUI();document.getElementById('modal-universal-panel').style.display='flex';}
 function closeUniversalPanelModal(){document.getElementById('modal-universal-panel').style.display='none';}
 function requestOwnerSource(target){
   if(userRole!=='Owner')return alert("Permission denied! Owner only.");
@@ -5060,7 +5097,130 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
     - Server.py.send("evt", data);
     - Server.py.on("evt", data => {});`;}document.getElementById('modal-commands').style.display='flex';}
 function closeCommandsModal(){document.getElementById('modal-commands').style.display='none';}
-function openGameCode(){const isHttp=serverType==='http';document.getElementById('http-disclaimer').style.display=isHttp?'block':'none';document.getElementById('http-extra-example-container').style.display=isHttp?'block':'none';const{coinClientCode,coinServerCode,gunsClientCode,gunsServerCode,verifyClientCode,verifyServerCode,httpChatClientCode,httpChatServerCode,dynamicTunnelCode,p2pTunnelCode}=getGameExamples();document.getElementById('example-coin-client').value=coinClientCode;document.getElementById('example-coin-server').value=coinServerCode;document.getElementById('example-code-client').value=gunsClientCode;document.getElementById('example-code-server').value=gunsServerCode;document.getElementById('example-http-chat-client').value=httpChatClientCode;document.getElementById('example-http-chat-server').value=httpChatServerCode;document.getElementById('example-verify-client').value=verifyClientCode;document.getElementById('example-verify-server').value=verifyServerCode;document.getElementById('example-dynamic-tunnel').value=dynamicTunnelCode;document.getElementById('example-p2p-tunnel').value=p2pTunnelCode;document.getElementById('modal-code').style.display='flex';}
+function openUsedPromptModal(idx){
+  const m=assistantHistory[idx];
+  if(!m||!m.usedPrompt)return;
+  const lines=m.usedPromptLines||String(m.usedPrompt).split(/\r?\n/).length;
+  document.getElementById('used-prompt-meta').innerText=`${lines} line(s)`;
+  document.getElementById('used-prompt-textarea').value=m.usedPrompt;
+  document.getElementById('modal-assistant-used-prompt').style.display='flex';
+}
+function updateDevFlagsButtonsUI(){
+  const lb=document.getElementById('btn-univ-local-bots'),gl=document.getElementById('btn-univ-global-lockdown');
+  if(lb){
+    lb.innerText=`Local Bots: ${localBotsEnabledUI?'ON':'OFF'}`;
+    lb.className=localBotsEnabledUI?'btn btn-green':'btn btn-danger';
+  }
+  if(gl){
+    gl.innerText=`Server Lockdown: ${isGlobalLockdown?'ON':'OFF'}`;
+    gl.className=isGlobalLockdown?'btn btn-yellow':'btn btn-danger';
+  }
+}
+function applyGlobalLockdownUI(active,msg){
+  isGlobalLockdown=Boolean(active);
+  const bn=document.getElementById('global-lockdown-banner'),bt=document.getElementById('global-lockdown-banner-text');
+  if(bt)bt.innerText=msg||GLOBAL_LOCKDOWN_TEXT;
+  if(bn)bn.style.display=isGlobalLockdown?'block':'none';
+  if(isGlobalLockdown){isServerSleeping=true;serverSleepReason="EzBridge Lockdown";}
+  else if(serverSleepReason==="EzBridge Lockdown"){isServerSleeping=false;serverSleepReason=null;}
+  updateStatusDisplay();
+  updateDevFlagsButtonsUI();
+}
+function toggleLocalBotsSubmit(){
+  if(userRole!=='Owner'&&userRole!=='Dev')return alert("Permission denied!");
+  socket.emit('eb_toggle_local_bots',{enabled:!localBotsEnabledUI});
+}
+function toggleGlobalLockdownSubmit(){
+  if(userRole!=='Owner'&&userRole!=='Dev')return alert("Permission denied!");
+  socket.emit('eb_toggle_global_lockdown',{enabled:!isGlobalLockdown});
+}
+function openGlobalAnnouncementModal(){
+  if(userRole!=='Owner'&&userRole!=='Dev')return alert("Permission denied!");
+  document.getElementById('global-ann-input').value='';
+  document.getElementById('modal-global-announcement').style.display='flex';
+}
+function closeGlobalAnnouncementModal(){
+  document.getElementById('modal-global-announcement').style.display='none';
+}
+function sendGlobalAnnouncementSubmit(){
+  if(userRole!=='Owner'&&userRole!=='Dev')return alert("Permission denied!");
+  const message=document.getElementById('global-ann-input').value.trim();
+  if(!message)return alert("Please enter an announcement message.");
+  socket.emit('eb_send_global_announcement',{message});
+  closeGlobalAnnouncementModal();
+}
+function dismissGlobalAnnouncement(){
+  if(globalAnnTimerInt){clearInterval(globalAnnTimerInt);globalAnnTimerInt=null;}
+  const el=document.getElementById('global-ann-popup');
+  if(el)el.style.display='none';
+}
+function showGlobalAnnouncementPopup(d){
+  if(globalAnnTimerInt){clearInterval(globalAnnTimerInt);globalAnnTimerInt=null;}
+  const el=document.getElementById('global-ann-popup');
+  const body=document.getElementById('global-ann-body'),auth=document.getElementById('global-ann-author'),tm=document.getElementById('global-ann-timer'),bar=document.getElementById('global-ann-bar');
+  if(!el||!body)return;
+  body.innerText=d.message||'';
+  if(auth)auth.innerText=`Sent by ${d.authorName||'Staff'} (${d.authorRole||'Dev'})`;
+  const dur=Number(d.durationMs)||30000,start=Date.now();
+  el.style.display='block';
+  const tick=()=>{
+    const left=Math.max(0,dur-(Date.now()-start));
+    if(tm)tm.innerText=`${Math.ceil(left/1000)}s`;
+    if(bar)bar.style.width=`${(left/dur)*100}%`;
+    if(left<=0)dismissGlobalAnnouncement();
+  };
+  tick();
+  globalAnnTimerInt=setInterval(tick,200);
+}
+function copyExampleScriptByKey(k){
+  const rec=exampleScriptsStore[k];if(!rec)return;
+  navigator.clipboard.writeText(rec.code).then(()=>alert("Copied!")).catch(()=>{document.getElementById('view-example-title').innerText=rec.title;document.getElementById('view-example-textarea').value=rec.code;document.getElementById('modal-view-example-script').style.display='flex';copyText('view-example-textarea');});
+}
+function viewExampleScriptByKey(k){
+  const rec=exampleScriptsStore[k];if(!rec)return;
+  document.getElementById('view-example-title').innerText=rec.title;
+  document.getElementById('view-example-textarea').value=rec.code;
+  document.getElementById('modal-view-example-script').style.display='flex';
+}
+function openGameCode(){
+  const isHttp=serverType==='http';
+  document.getElementById('http-disclaimer').style.display=isHttp?'block':'none';
+  const{coinClientCode,coinServerCode,gunsClientCode,gunsServerCode,verifyClientCode,verifyServerCode,httpChatClientCode,httpChatServerCode,dynamicTunnelCode,p2pTunnelCode}=getGameExamples();
+  const vcRoomClientCode="<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>Simple Voice Chat Rooms (pcm10)</title>\n<script src=\"https://cdn.socket.io/4.7.2/socket.io.min.js\"><\\/script>\n<style>\n  body{margin:0;background:#030712;color:#f8fafc;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:14px;box-sizing:border-box;}\n  .box{width:100%;max-width:460px;background:#09090d;border:1px solid #ef4444;padding:18px;}\n  h2{margin:0 0 12px 0;color:#ef4444;font-size:1.1rem;text-transform:uppercase;}\n  input{width:100%;box-sizing:border-box;padding:10px;background:#020617;border:1px solid #334155;color:#fff;margin-bottom:8px;}\n  button{padding:9px 14px;background:#ef4444;border:none;color:#fff;font-weight:700;cursor:pointer;margin:4px 4px 4px 0;}\n  button.green{background:#10b981;color:#052e16;}\n  button.gray{background:#334155;}\n  .row{display:flex;justify-content:space-between;align-items:center;padding:8px;background:#020617;border:1px solid #1e293b;margin-top:6px;font-size:0.88rem;}\n  .speaking{color:#10b981;font-weight:700;}\n  #status{font-size:0.78rem;color:#94a3b8;margin-bottom:10px;font-family:monospace;}\n</style>\n</head>\n<body>\n<div class=\"box\">\n  <h2>Voice Chat Rooms (Max 10)</h2>\n  <div id=\"status\">Connecting...</div>\n  <div id=\"lobby\">\n    <input id=\"nick\" maxlength=\"20\" placeholder=\"Your nickname (2-20 chars)\">\n    <input id=\"roomInp\" maxlength=\"20\" placeholder=\"Room ID (leave blank to create new)\">\n    <button class=\"green\" onclick=\"createRoom()\">Create Room</button>\n    <button onclick=\"joinRoom()\">Join Room</button>\n  </div>\n  <div id=\"inRoom\" style=\"display:none;\">\n    <div style=\"font-size:0.85rem;margin-bottom:8px;\">Room: <b id=\"roomLbl\" style=\"color:#eab308;\"></b> (<span id=\"memCnt\">0</span>/10)</div>\n    <button id=\"micBtn\" class=\"green\" onclick=\"toggleMic()\">Mic: ON</button>\n    <button class=\"gray\" onclick=\"leaveRoom()\">Leave Room</button>\n    <div id=\"members\"></div>\n  </div>\n</div>\n<script>\nconst FALLBACK_TUNNEL = \"__TUNNEL__\", KEY = \"__KEY__\";\nlet socket = null, myId = null, myRoom = null, hostId = null, micOn = true;\nlet capCtx = null, capStream = null, capSrc = null, capProc = null;\nlet playCtx = null, nextPlayMap = {}, chunkMap = {}, seq = 0;\n\nfunction encodePcm10(i16){\n  const groups = Math.floor(i16.length / 4), out = new Uint8Array(groups * 5);\n  let i = 0, o = 0;\n  for(let g = 0; g < groups; g++){\n    const u0 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));\n    const u1 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));\n    const u2 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));\n    const u3 = Math.max(0, Math.min(1023, (i16[i++] + 32768) >> 6));\n    out[o++] = u0 & 0xFF;\n    out[o++] = ((u0 >> 8) & 0x03) | ((u1 & 0x3F) << 2);\n    out[o++] = ((u1 >> 6) & 0x0F) | ((u2 & 0x0F) << 4);\n    out[o++] = ((u2 >> 4) & 0x3F) | ((u3 & 0x03) << 6);\n    out[o++] = (u3 >> 2) & 0xFF;\n  }\n  let bin = \"\"; for(let k = 0; k < out.length; k++) bin += String.fromCharCode(out[k]);\n  return btoa(bin);\n}\nfunction decodePcm10(b64){\n  const bin = atob(b64), u8 = new Uint8Array(bin.length);\n  for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);\n  const groups = Math.floor(u8.length / 5), out = new Float32Array(groups * 4);\n  let o = 0;\n  for(let i = 0; i < groups * 5; i += 5){\n    const b0=u8[i], b1=u8[i+1], b2=u8[i+2], b3=u8[i+3], b4=u8[i+4];\n    out[o++] = Math.max(-1, Math.min(1, ((b0 | ((b1 & 0x03) << 8)) - 512) / 512));\n    out[o++] = Math.max(-1, Math.min(1, (((b1 >> 2) | ((b2 & 0x0F) << 6)) - 512) / 512));\n    out[o++] = Math.max(-1, Math.min(1, (((b2 >> 4) | ((b3 & 0x3F) << 4)) - 512) / 512));\n    out[o++] = Math.max(-1, Math.min(1, (((b3 >> 6) | (b4 << 2)) - 512) / 512));\n  }\n  return out;\n}\nfunction ensurePlay(){\n  if(!playCtx) playCtx = new (window.AudioContext || window.webkitAudioContext)();\n  if(playCtx.state === \"suspended\") playCtx.resume().catch(()=>{});\n}\nasync function startMic(){\n  ensurePlay();\n  if(capStream) return;\n  capStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });\n  capCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });\n  capSrc = capCtx.createMediaStreamSource(capStream);\n  capProc = capCtx.createScriptProcessor(4096, 1, 1);\n  const muteG = capCtx.createGain(); muteG.gain.value = 0;\n  capProc.onaudioprocess = (e) => {\n    if(!myRoom || !micOn || !socket) return;\n    const f32 = e.inputBuffer.getChannelData(0), i16 = new Int16Array(f32.length);\n    let peak = 0;\n    for(let i = 0; i < f32.length; i++){\n      const s = Math.max(-1, Math.min(1, f32[i]));\n      if(Math.abs(s) > peak) peak = Math.abs(s);\n      i16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;\n    }\n    if(peak < 0.01) return;\n    const b64 = encodePcm10(i16), maxChunk = 12000, total = Math.max(1, Math.ceil(b64.length / maxChunk));\n    seq++;\n    for(let i = 0; i < total; i++){\n      socket.emit(\"RemoteEvent\", { type: \"vc_audio\", data: { roomId: myRoom, seq, index: i, total, chunk: b64.slice(i*maxChunk,(i+1)*maxChunk), sampleRate: capCtx.sampleRate || 16000 } });\n    }\n  };\n  capSrc.connect(capProc); capProc.connect(muteG); muteG.connect(capCtx.destination);\n}\nfunction stopMic(){\n  if(capProc){ try{capProc.disconnect();}catch(e){} capProc = null; }\n  if(capSrc){ try{capSrc.disconnect();}catch(e){} capSrc = null; }\n  if(capStream){ capStream.getTracks().forEach(t=>t.stop()); capStream = null; }\n  if(capCtx){ try{capCtx.close();}catch(e){} capCtx = null; }\n}\nfunction playPcm10(fromId, b64, sr){\n  ensurePlay();\n  const samples = decodePcm10(b64); if(!samples.length) return;\n  const buf = playCtx.createBuffer(1, samples.length, sr || 16000);\n  const ch = buf.getChannelData(0); ch.set(samples);\n  const now = playCtx.currentTime;\n  let nt = nextPlayMap[fromId] || 0;\n  if(nt < now + 0.008){ nt = now + 0.09; const ramp = Math.min(48, ch.length); for(let i=0;i<ramp;i++) ch[i]*=i/ramp; }\n  else if(nt > now + 0.55){ nt = now + 0.14; }\n  const src = playCtx.createBufferSource(); src.buffer = buf; src.connect(playCtx.destination); src.start(nt);\n  nextPlayMap[fromId] = nt + buf.duration;\n  const el = document.getElementById(\"spk-\" + fromId);\n  if(el){ el.innerText = \" (talking)\"; setTimeout(()=>{ if(el) el.innerText = \"\"; }, 450); }\n}\nfunction renderMembers(members){\n  document.getElementById(\"memCnt\").innerText = members.length;\n  const wrap = document.getElementById(\"members\"); wrap.innerHTML = \"\";\n  members.forEach(m => {\n    const row = document.createElement(\"div\"); row.className = \"row\";\n    const info = document.createElement(\"span\");\n    info.innerHTML = \"<b>\" + m.nick.replace(/</g,\"&lt;\") + \"</b>\" + (m.id === hostId ? \" [HOST]\" : \"\") + (m.id === myId ? \" (You)\" : \"\") + '<span class=\"speaking\" id=\"spk-' + m.id + '\"></span>';\n    row.appendChild(info);\n    if(myId === hostId && m.id !== myId){\n      const kb = document.createElement(\"button\"); kb.innerText = \"Kick\"; kb.style.margin = \"0\"; kb.style.padding = \"4px 9px\";\n      kb.onclick = () => socket.emit(\"RemoteEvent\", { type: \"vc_kick\", data: { roomId: myRoom, targetId: m.id } });\n      row.appendChild(kb);\n    }\n    wrap.appendChild(row);\n  });\n}\nfunction createRoom(){\n  const nick = document.getElementById(\"nick\").value.trim(); if(nick.length < 2) return alert(\"Enter a nickname (2+ chars).\");\n  const roomId = document.getElementById(\"roomInp\").value.trim();\n  socket.emit(\"RemoteEvent\", { type: \"vc_create\", data: { nick, roomId } });\n}\nfunction joinRoom(){\n  const nick = document.getElementById(\"nick\").value.trim(), roomId = document.getElementById(\"roomInp\").value.trim();\n  if(nick.length < 2 || !roomId) return alert(\"Enter a nickname and Room ID.\");\n  socket.emit(\"RemoteEvent\", { type: \"vc_join\", data: { nick, roomId } });\n}\nfunction leaveRoom(){\n  if(myRoom) socket.emit(\"RemoteEvent\", { type: \"vc_leave\", data: { roomId: myRoom } });\n  myRoom = null; hostId = null; stopMic(); nextPlayMap = {};\n  document.getElementById(\"lobby\").style.display = \"block\";\n  document.getElementById(\"inRoom\").style.display = \"none\";\n}\nfunction toggleMic(){\n  micOn = !micOn;\n  const b = document.getElementById(\"micBtn\");\n  b.innerText = micOn ? \"Mic: ON\" : \"Mic: MUTED\";\n  b.className = micOn ? \"green\" : \"gray\";\n}\n(async () => {\n  let url = FALLBACK_TUNNEL;\n  try {\n    const res = await fetch(\"https://raw.githubusercontent.com/TerminatorSBDEV/ebtunnel/main/tunnel?t=\" + Date.now(), { cache: \"no-store\" });\n    if(res.ok){ let t = (await res.text()).trim(); if(t) url = t.startsWith(\"http\") ? t : (\"https://\" + t); }\n  } catch(e){}\n  socket = io(url, { auth: { token: \"default_key\" }, transports: [\"websocket\", \"polling\"], maxHttpBufferSize: 1e8 });\n  socket.on(\"connect\", () => socket.emit(\"join_virtual_server\", { key: KEY }));\n  socket.on(\"joined_successfully\", () => { document.getElementById(\"status\").innerText = \"Connected!\"; });\n  socket.on(\"RemoteEvent\", async (pkt) => {\n    const d = pkt.data || {};\n    if(pkt.type === \"vc_error\") return alert(d.error || \"VC Error\");\n    if(pkt.type === \"vc_kicked\"){ alert(\"You were kicked by the room host.\"); leaveRoom(); return; }\n    if(pkt.type === \"vc_room_state\"){\n      myRoom = d.roomId; hostId = d.hostId; if(d.youId) myId = d.youId;\n      document.getElementById(\"lobby\").style.display = \"none\";\n      document.getElementById(\"inRoom\").style.display = \"block\";\n      document.getElementById(\"roomLbl\").innerText = myRoom;\n      renderMembers(d.members || []);\n      startMic().catch(()=>alert(\"Allow microphone access to speak.\"));\n    }\n    if(pkt.type === \"vc_audio\" && d.fromId !== myId){\n      const k = d.fromId + \"_\" + d.seq;\n      if(!chunkMap[k]) chunkMap[k] = { parts: [], total: d.total, ts: Date.now() };\n      chunkMap[k].parts[d.index] = d.chunk;\n      if(chunkMap[k].parts.filter(Boolean).length === d.total){\n        const full = chunkMap[k].parts.join(\"\"); delete chunkMap[k];\n        playPcm10(d.fromId, full, d.sampleRate);\n      }\n      const now = Date.now(); for(const ck in chunkMap) if(now - chunkMap[ck].ts > 3000) delete chunkMap[ck];\n    }\n  });\n  setInterval(()=>{ if(myRoom && socket) socket.emit(\"RemoteEvent\", { type: \"vc_ping\", data: { roomId: myRoom } }); }, 4000);\n})();\n<\\/script>\n</body>\n</html>".replace(/__TUNNEL__/g,PUBLIC_TUNNEL_URL||'').replace(/__KEY__/g,serverKey||'');
+  const vcRoomServerCode="// Simple Voice Chat Rooms ServerScript (Max 10 per room, Host Kick, pcm10 Relay)\nconst MAX_ROOM_MEMBERS = 10;\nconst rooms = {};\n\nfunction makeRoomId(){\n  const chars = \"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\";\n  let id = \"\";\n  for(let i = 0; i < 6; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));\n  return id;\n}\nfunction broadcastRoom(room){\n  if(!room) return;\n  const members = Object.values(room.members).map(m => ({ id: m.id, nick: m.nick }));\n  for(const cid in room.members){\n    Server.send(cid, \"vc_room_state\", { roomId: room.id, hostId: room.hostId, youId: cid, members });\n  }\n}\nfunction removeMember(roomId, connId){\n  const room = rooms[roomId];\n  if(!room || !room.members[connId]) return;\n  delete room.members[connId];\n  const left = Object.keys(room.members);\n  if(left.length === 0){ delete rooms[roomId]; return; }\n  if(room.hostId === connId) room.hostId = left[0];\n  broadcastRoom(room);\n}\n\nServer.on(\"vc_create\", (evt) => {\n  const nick = String((evt.data && evt.data.nick) || \"\").trim().slice(0, 20);\n  if(nick.length < 2) return evt.send(\"vc_error\", { error: \"Nickname must be 2-20 characters.\" });\n  let roomId = String((evt.data && evt.data.roomId) || \"\").replace(/[^a-zA-Z0-9_-]/g, \"\").slice(0, 20);\n  if(!roomId) roomId = makeRoomId();\n  if(rooms[roomId]) return evt.send(\"vc_error\", { error: \"Room already exists. Use Join Room instead.\" });\n  rooms[roomId] = { id: roomId, hostId: evt.connectionId, members: {} };\n  rooms[roomId].members[evt.connectionId] = { id: evt.connectionId, nick, lastSeen: Date.now() };\n  broadcastRoom(rooms[roomId]);\n});\n\nServer.on(\"vc_join\", (evt) => {\n  const nick = String((evt.data && evt.data.nick) || \"\").trim().slice(0, 20);\n  const roomId = String((evt.data && evt.data.roomId) || \"\").trim();\n  const room = rooms[roomId];\n  if(!room) return evt.send(\"vc_error\", { error: \"Room not found.\" });\n  if(nick.length < 2) return evt.send(\"vc_error\", { error: \"Nickname must be 2-20 characters.\" });\n  if(Object.keys(room.members).length >= MAX_ROOM_MEMBERS && !room.members[evt.connectionId]){\n    return evt.send(\"vc_error\", { error: \"Room is full (max 10 members).\" });\n  }\n  room.members[evt.connectionId] = { id: evt.connectionId, nick, lastSeen: Date.now() };\n  broadcastRoom(room);\n});\n\nServer.on(\"vc_leave\", (evt) => {\n  const roomId = String((evt.data && evt.data.roomId) || \"\").trim();\n  removeMember(roomId, evt.connectionId);\n});\n\nServer.on(\"vc_kick\", (evt) => {\n  const roomId = String((evt.data && evt.data.roomId) || \"\").trim();\n  const targetId = String((evt.data && evt.data.targetId) || \"\").trim();\n  const room = rooms[roomId];\n  if(!room || room.hostId !== evt.connectionId) return evt.send(\"vc_error\", { error: \"Only the room host can kick members.\" });\n  if(targetId === evt.connectionId || !room.members[targetId]) return;\n  Server.send(targetId, \"vc_kicked\", { roomId });\n  removeMember(roomId, targetId);\n});\n\nServer.on(\"vc_ping\", (evt) => {\n  const roomId = String((evt.data && evt.data.roomId) || \"\").trim();\n  const room = rooms[roomId];\n  if(room && room.members[evt.connectionId]) room.members[evt.connectionId].lastSeen = Date.now();\n});\n\nServer.on(\"vc_audio\", (evt) => {\n  const d = evt.data || {}, roomId = String(d.roomId || \"\").trim(), room = rooms[roomId];\n  if(!room || !room.members[evt.connectionId]) return;\n  room.members[evt.connectionId].lastSeen = Date.now();\n  if(typeof d.chunk !== \"string\" || d.chunk.length > 20000 || Number(d.total) > 10) return;\n  const pkt = { fromId: evt.connectionId, seq: d.seq, index: d.index, total: d.total, chunk: d.chunk, sampleRate: d.sampleRate || 16000 };\n  for(const cid in room.members){\n    if(cid !== evt.connectionId) Server.send(cid, \"vc_audio\", pkt);\n  }\n});\n\nServer.on(\"tick\", () => {\n  const now = Date.now();\n  for(const roomId in rooms){\n    const room = rooms[roomId];\n    for(const cid in room.members){\n      if(now - room.members[cid].lastSeen > 15000) removeMember(roomId, cid);\n    }\n  }\n});";
+  const items=[
+    {k:'coin_c',title:'1. Multiplayer Coin Collector - Client HTML',code:coinClientCode,desc:'Connects to EzBridge (WebSocket or HTTP depending on your Server Type), handles keyboard + mobile joystick movement, and toggles between Client-Sided and Server-Sided character control.'},
+    {k:'coin_s',title:'1. Multiplayer Coin Collector - ServerScript',code:coinServerCode,desc:'Manages the 2000x2000 arena, spawns coins, validates coin collection, moves server-sided players on the 33Hz tick loop, and broadcasts state_update to everyone.'},
+    {k:'guns_c',title:'2. Test Your Guns - Client Script',code:gunsClientCode,desc:'Top-down shooter client with WASD/Arrow + mobile joystick & FIRE button, aiming toward mouse/joystick direction, rendering players and bullets synced from the server.'},
+    {k:'guns_s',title:'2. Test Your Guns - ServerScript',code:gunsServerCode,desc:'Tracks players and bullets in the 1600x1200 arena, moves bullets every tick, checks hit collisions, deducts HP, respawns eliminated players, and increments kill counts.'},
+    ...(isHttp?[
+      {k:'hchat_c',title:'3. HTTP State-Based Global Chat - Client Script',code:httpChatClientCode,desc:'Sends chat messages via HTTP POST /remote and polls every 1s to fetch the latest chat_state message list.'},
+      {k:'hchat_s',title:'3. HTTP State-Based Global Chat - ServerScript',code:httpChatServerCode,desc:'Stores the latest 50 chat messages in memory and replies to chat_join/chat_poll/chat_send requests.'}
+    ]:[]),
+    {k:'ver_c',title:'4. Verify Client ID - Client Script',code:verifyClientCode,desc:'Sends a check_id event to verify whether the current visitor is logged into a real EzBridge account.'},
+    {k:'ver_s',title:'4. Verify Client ID - ServerScript',code:verifyServerCode,desc:'Reads evt.senderId inside the server sandbox and replies with id_verified containing the valid Client ID or null.'},
+    {k:'vc_c',title:'5. Voice Chat Rooms (pcm10) - Client HTML',code:vcRoomClientCode,desc:'Simple voice chat room site with Nickname, Create/Join Room (max 10 members), Host Kick button, Mic mute toggle, and EzBridge\'s exact 16kHz mono pcm10 10-bit packed audio compression with jitter-buffered Web Audio playback.'},
+    {k:'vc_s',title:'5. Voice Chat Rooms (pcm10) - ServerScript',code:vcRoomServerCode,desc:'Creates and manages voice rooms (enforces max 10 members per room), assigns and transfers the room host, handles host-only vc_kick, auto-removes inactive members, and relays compressed pcm10 audio chunks only to other members in the same room.'},
+    {k:'dyn',title:'Dynamic Tunnel URL Auto-Loader (HTTP/WS)',code:dynamicTunnelCode,desc:'Automatically fetches the live Cloudflare tunnel URL from GitHub so your site stays connected whenever the host restarts.'},
+    {k:'p2p',title:'Client-to-Client P2P Tunnel (WS & HTTP, 8-20 char bridge)',code:p2pTunnelCode,desc:'Connects clients directly through a shared 8-20 character bridge code with no Virtual Server required (pure relay, IP rate-limited at 1 MB/s or 60 packets/s).'}
+  ];
+  exampleScriptsStore={};
+  const cont=document.getElementById('examples-cards-container');
+  cont.innerHTML=items.map(it=>{
+    exampleScriptsStore[it.k]=it;
+    return `<div style="background:#020617;border:1px solid #1e293b;border-left:3px solid var(--accent);padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <b style="font-size:0.86rem;color:#fff;">${escapeHtml(it.title)}</b>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-secondary" style="width:auto;margin:0;padding:4px 12px;font-size:0.75rem;" onclick="copyExampleScriptByKey('${it.k}')">Copy</button>
+          <button type="button" class="btn btn-purple" style="width:auto;margin:0;padding:4px 12px;font-size:0.75rem;" onclick="viewExampleScriptByKey('${it.k}')">View Script</button>
+        </div>
+      </div>
+      <div style="font-size:0.76rem;color:var(--muted);margin-top:6px;line-height:1.45;"><b>How it works:</b> ${escapeHtml(it.desc)}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('modal-code').style.display='flex';
+}
 function closeGameCode(){document.getElementById('modal-code').style.display='none';}
 function copyText(id){const el=document.getElementById(id);el.select();document.execCommand('copy');alert("Copied!");}
 function setCookie(name,value,days){const d=new Date();d.setTime(d.getTime()+(days*24*60*60*1000));const expires="expires="+d.toUTCString(),delPaths=["/","/EzBridge/","/EzBridge",location.pathname,""];if(days<0||!value){delPaths.forEach(p=>{document.cookie=name+"=;Max-Age=0;expires=Thu, 01 Jan 1970 00:00:00 UTC"+(p?";path="+p:"");});if(name==="eb_owner_id")localStorage.removeItem("eb_owner_id");return;}delPaths.slice(1).forEach(p=>{document.cookie=name+"=;Max-Age=0;expires=Thu, 01 Jan 1970 00:00:00 UTC"+(p?";path="+p:"");});document.cookie=name+"="+value+";"+expires+";path=/";if(name==="eb_owner_id")localStorage.setItem("eb_owner_id",value);}
@@ -5390,6 +5550,7 @@ function getPersistableAssistantMessages(){
       if(Array.isArray(m.pyCmds)&&m.pyCmds.length)o.pyCmds=m.pyCmds.map(c=>({cmdId:c.cmdId,status:c.status,statusText:c.statusText,elapsedSec:c.elapsedSec}));
       if(Array.isArray(m.execCmds)&&m.execCmds.length)o.execCmds=m.execCmds.map(c=>({cmdId:c.cmdId,label:c.label,status:c.status,info:c.info,cmd:c.cmd}));
       if(Array.isArray(m.outputFiles)&&m.outputFiles.length)o.outputFiles=m.outputFiles;
+      if(m.usedPrompt){o.usedPrompt=m.usedPrompt;o.usedPromptLines=m.usedPromptLines||0;}
     }
     return o;
   });
@@ -5500,7 +5661,7 @@ function attachAssistantExtraEvents(s){
   s.on('eb_assistant_chat_data',(d)=>{
     assistantChatId=d.chatId;assistantQueuedLocal=[];
     clearStagedAttachments();
-    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,attachments:Array.isArray(m.attachments)?m.attachments:undefined,outputFiles:Array.isArray(m.outputFiles)?m.outputFiles:undefined,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||'',cmd:c.cmd})),cmdHandled:true}));
+    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,attachments:Array.isArray(m.attachments)?m.attachments:undefined,outputFiles:Array.isArray(m.outputFiles)?m.outputFiles:undefined,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||'',cmd:c.cmd})),usedPrompt:m.usedPrompt||'',usedPromptLines:m.usedPromptLines||0,cmdHandled:true}));
     const p=document.getElementById('assistant-chats-panel');if(p)p.style.display='none';
     renderAssistantHistory();
   });
