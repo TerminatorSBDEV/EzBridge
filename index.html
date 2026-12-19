@@ -4019,9 +4019,13 @@ async function startSiteRecording(){
         alert("Recording started (video only).\nNo Windows loopback audio device (PyAudioWPatch / Stereo Mix) was detected to capture system/site audio.");
       }
       return;
-    }else if(res&&res.error){
-      alert("Native .exe recorder unavailable: "+res.error+"\nFalling back to browser recorder.");
+    }else{
+      // EB_NO_EXE_GDM_FALLBACK
+      return alert("Native .exe recorder unavailable: "+((res&&res.error)||"Unknown error")+"\nPlease rebuild EzBridge.exe (v0.0.20) with ffmpeg & PyAudioWPatch.");
     }
+  }
+  if(isExeMode()){
+    return alert("Please update/rebuild EzBridge.exe to v0.0.20 to record sites with speaker loopback audio.");
   }
   // 2) Web capture: Region Capture cropped strictly to #site-viewer-frame-container + tab audio
   let displayStream=null,videoTrack=null,audioTracks=[];
@@ -4097,7 +4101,7 @@ async function stopSiteRecording(skipModal=false){
     const mime=res.mimeType||'video/mp4';
     const blob=new Blob(parts,{type:mime});
     const safeSite=String(currentActiveSiteTitle||currentActiveSiteId||'site').replace(/[^a-zA-Z0-9_-]+/g,'_');
-    openRecReadyModal(blob,`${safeSite}_recording.${mime.includes('mp4')?'mp4':'webm'}`,elapsedSec,res.filePath||'');
+    openRecReadyModal(blob,`${safeSite}_recording.${mime.includes('mp4')?'mp4':'webm'}`,elapsedSec,res.filePath||'',res.audioDevice||'',res.exeVersion||'');
     return;
   }
   const mr=siteRecState.mediaRecorder,dStream=siteRecState.displayStream,cStream=siteRecState.stream;
@@ -4117,10 +4121,10 @@ async function stopSiteRecording(skipModal=false){
   const safeSite=String(currentActiveSiteTitle||currentActiveSiteId||'site').replace(/[^a-zA-Z0-9_-]+/g,'_');
   openRecReadyModal(blob,`${safeSite}_recording.${ext}`,elapsedSec,'');
 }
-function openRecReadyModal(blob,fileName,durationSec,exePath){
+function openRecReadyModal(blob,fileName,durationSec,exePath,audioDevice,exeVersion){
   if(recResultState.url){try{URL.revokeObjectURL(recResultState.url);}catch(e){}}
   const url=URL.createObjectURL(blob);
-  recResultState={blob,url,fileName:fileName||'ezbridge_recording.webm',duration:Math.max(0.5,Number(durationSec)||0),exePath:exePath||'',sizeBytes:blob.size};
+  recResultState={blob,url,fileName:fileName||'ezbridge_recording.webm',duration:Math.max(0.5,Number(durationSec)||0),exePath:exePath||'',sizeBytes:blob.size,audioDevice:audioDevice||'',exeVersion:exeVersion||''};
   const v=document.getElementById('rec-preview-video'),ov=document.getElementById('rec-play-overlay'),meta=document.getElementById('rec-ready-meta');
   if(ov)ov.style.display='flex';
   if(v){
@@ -4129,7 +4133,7 @@ function openRecReadyModal(blob,fileName,durationSec,exePath){
     v.src=url;
     v.onloadedmetadata=()=>{
       if(isFinite(v.duration)&&v.duration>0)recResultState.duration=v.duration;
-      if(meta)meta.innerText=`Size: ${formatRecMB(recResultState.sizeBytes)} | Duration: ${formatRecDuration(recResultState.duration)}`;
+      const __audTxt=recResultState.audioDevice?(` | Audio: ${recResultState.audioDevice}`):'';const __verTxt=recResultState.exeVersion?(` | v${recResultState.exeVersion}`):'';if(meta)meta.innerText=`Size: ${formatRecMB(recResultState.sizeBytes)} | Duration: ${formatRecDuration(recResultState.duration)}${__audTxt}${__verTxt}`;
       try{v.currentTime=Math.min(0.05,(recResultState.duration||1)*0.1);}catch(e){}
     };
     v.onended=()=>{v.controls=false;if(ov)ov.style.display='flex';};
