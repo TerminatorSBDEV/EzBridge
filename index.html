@@ -273,6 +273,16 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 </div>
 </div>
 </div>
+<div id="modal-pc-perm" class="overlay" style="display:none;z-index:9999998;">
+<div class="card" style="max-width:480px;width:94%;text-align:left;border-color:#eab308 !important;border-top:3px solid #eab308 !important;">
+<h3 id="pc-perm-title" style="color:#eab308;margin-bottom:8px;">🖥️ PC Control Permission</h3>
+<pre id="pc-perm-summary" style="background:#020617;border:1px solid #334155;padding:10px;font-size:0.76rem;color:#f8fafc;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto;margin:8px 0 14px 0;"></pre>
+<div style="display:flex;gap:10px;">
+<button class="btn btn-green" style="flex:1;" onclick="respondPcPermModal(true)">ALLOW</button>
+<button class="btn btn-danger" style="flex:1;" onclick="respondPcPermModal(false)">DENY</button>
+</div>
+</div>
+</div>
 <div id="modal-assistant-used-prompt" class="overlay" style="display:none;z-index:9999994;">
 <div class="card" style="max-width:640px;width:95%;text-align:left;">
 <h3 style="margin-bottom:6px;color:var(--yellow);">Used Self-Generated Prompt</h3>
@@ -616,6 +626,7 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 </div>
 <div style="display:flex;align-items:center;gap:6px;">
 <div style="font-size:0.74rem;color:var(--yellow);font-weight:bold;">Tokens: <span id="assistant-tokens-left">50.000</span> (<span id="assistant-tokens-timer">24:00:00</span>)</div>
+<button class="btn-icon" id="btn-assistant-float" style="display:none;padding:2px 8px;font-size:0.78rem;" onclick="floatAssistantToDesktop()" title="Minimize to Floating Desktop Icon">📌</button>
 <button class="btn-icon" id="btn-assistant-min" style="display:none;padding:2px 8px;font-size:0.78rem;" onclick="minimizeAssistantModal()" title="Minimize">➖</button>
 <button class="btn-icon" id="btn-assistant-max" style="display:none;padding:2px 8px;font-size:0.78rem;" onclick="toggleMaximizeAssistantModal()" title="Maximize">⛶</button>
 </div>
@@ -668,6 +679,16 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <div id="browser-queue-status" style="display:none;margin-top:6px;padding:7px 9px;background:rgba(239,68,68,0.12);border:1px solid #ef4444;color:#ef4444;font-size:0.76rem;font-weight:bold;text-align:left;line-height:1.4;">
 <div>This feature cannot be activated at this moment, please wait and it shall automatically activate unless you disable it or disconnect.</div>
 <div id="browser-queue-pos" style="margin-top:3px;color:#fca5a5;">position: 1 remaining</div>
+</div>
+</div>
+<div id="assistant-pc-bar" style="display:none;margin-top:6px;">
+<button id="btn-ai-pc-toggle" class="btn btn-secondary" style="margin:0;padding:7px;font-size:0.78rem;" onclick="toggleAiPcControlMode()">🖥️ CONTROL PC (20 steps • .exe)</button>
+<div id="assistant-pc-steps-wrap" style="display:none;margin-top:6px;padding:6px 8px;background:#020617;border:1px solid #38bdf8;align-items:center;justify-content:space-between;gap:10px;font-size:0.74rem;">
+<span style="color:#38bdf8;font-weight:bold;">Max PC Control Steps (3–100):</span>
+<div style="display:flex;align-items:center;gap:6px;">
+<input id="assistant-pc-steps-range" type="range" min="3" max="100" value="20" oninput="setAiPcMaxSteps(this.value)" style="width:110px;padding:0;margin:0;cursor:pointer;">
+<input id="assistant-pc-steps-input" type="number" min="3" max="100" value="20" oninput="setAiPcMaxSteps(this.value)" onblur="setAiPcMaxSteps(this.value,true)" style="width:52px;padding:3px 5px;font-size:0.74rem;background:#0f172a;color:#eab308;border:1px solid #334155;text-align:center;font-weight:bold;">
+</div>
 </div>
 </div>
 <div id="assistant-attachments-bar" style="display:none;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px;background:#020617;border:1px solid #334155;text-align:left;max-height:92px;overflow-y:auto;"></div>
@@ -2830,6 +2851,30 @@ s.on('eb_assistant_py_artifact',(data)=>{
     if(b2)b2.style.display='block';
   }
 });
+s.on('eb_assistant_web_search_status',(data)=>{
+  const el=document.getElementById('assistant-status-gen');
+  if(el)el.innerText='🌐 Searching the internet & reading sites...';
+  syncFloatingChatToExe();
+});
+s.on('eb_assistant_pc_perm',(data)=>{
+  if(!data||!data.permId)return;
+  openPcPermModal(data);
+});
+s.on('eb_assistant_pc_exec',async(data)=>{
+  if(!data||!data.reqId)return;
+  if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.execute_pc_commands!=='function'){
+    return s.emit('eb_assistant_pc_exec_res',{reqId:data.reqId,error:'PC control requires EzBridge.exe v0.0.22+'});
+  }
+  const el=document.getElementById('assistant-status-gen');
+  if(el)el.innerText=`🖥️ PC Step ${data.step||1}...`;
+  syncFloatingChatToExe();
+  try{
+    const res=await window.pywebview.api.execute_pc_commands(data.cmds||[]);
+    s.emit('eb_assistant_pc_exec_res',Object.assign({reqId:data.reqId},res||{}));
+  }catch(e){
+    s.emit('eb_assistant_pc_exec_res',{reqId:data.reqId,error:e&&e.message?e.message:String(e)});
+  }
+});
 s.on('eb_assistant_browser_step',(data)=>{
   if(data&&data.text&&data.text.trim()){
     assistantHistory.push({role:'assistant',taskId:data.taskId,step:(data.step||1)+1,text:data.text.trim(),execCmds:[]});
@@ -2865,7 +2910,7 @@ s.on('eb_assistant_browser_cmd_status',(data)=>{
 s.on('eb_assistant_done',(data)=>{
   finishAssistantGen();
   activeBrowserCmdMsgIdx=null;
-  const __upData=data.usedPrompt||(window._ebActiveUsedPrompt&&window._ebActiveUsedPrompt.prompt)||'';const __upLines=data.usedPromptLines||(window._ebActiveUsedPrompt&&window._ebActiveUsedPrompt.lines)||0;window._ebActiveUsedPrompt=null;const newItem={role:'assistant',taskId:data.taskId||null,step:1,text:data.text||'',thinking:data.thinking||'',showThinking:false,command:data.command||null,code:data.code||'',shouldContinue:Boolean(data.shouldContinue),modelCfg:data.modelCfg||null,chatId:data.chatId||assistantChatId||null,execCmds:[],pyCmds:[],outputFiles:Array.isArray(data.outputFiles)?data.outputFiles:[],usedPrompt:__upData,usedPromptLines:__upLines};
+  const __upData=data.usedPrompt||(window._ebActiveUsedPrompt&&window._ebActiveUsedPrompt.prompt)||'';const __upLines=data.usedPromptLines||(window._ebActiveUsedPrompt&&window._ebActiveUsedPrompt.lines)||0;window._ebActiveUsedPrompt=null;const newItem={role:'assistant',taskId:data.taskId||null,step:1,text:data.text||'',thinking:data.thinking||'',showThinking:false,command:data.command||null,code:data.code||'',shouldContinue:Boolean(data.shouldContinue),modelCfg:data.modelCfg||null,chatId:data.chatId||assistantChatId||null,execCmds:[],pyCmds:[],outputFiles:Array.isArray(data.outputFiles)?data.outputFiles:[],usedPrompt:__upData,usedPromptLines:__upLines,webSources:Array.isArray(data.webSources)?data.webSources:[]};
   assistantHistory.push(newItem);
   const newIdx=assistantHistory.length-1;
   if(!assistantRequirePerms&&newItem.command){
@@ -4090,6 +4135,12 @@ async function stopSiteRecording(skipModal=false){
     const res=await window.pywebview.api.stop_site_recording();
     if(skipModal)return;
     if(!res||!res.ok)return alert((res&&res.error)||"Failed to finalize .exe recording.");
+    const mime=res.mimeType||'video/mp4';
+    const safeSite=String(currentActiveSiteTitle||currentActiveSiteId||'site').replace(/[^a-zA-Z0-9_-]+/g,'_');
+    if(res.localUrl){
+      openRecReadyModal({size:Number(res.sizeBytes)||0,type:mime,localUrl:res.localUrl},`${safeSite}_recording.mp4`,elapsedSec,res.filePath||'',res.audioDevice||'',res.exeVersion||'');
+      return;
+    }
     const totalBytes=Number(res.sizeBytes)||0,chunkLen=512*1024,parts=[];
     for(let off=0;off<totalBytes;off+=chunkLen){
       const ch=await window.pywebview.api.read_recorded_file_chunk(res.filePath,off,chunkLen);
@@ -4098,9 +4149,7 @@ async function stopSiteRecording(skipModal=false){
       for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
       parts.push(u8);
     }
-    const mime=res.mimeType||'video/mp4';
     const blob=new Blob(parts,{type:mime});
-    const safeSite=String(currentActiveSiteTitle||currentActiveSiteId||'site').replace(/[^a-zA-Z0-9_-]+/g,'_');
     openRecReadyModal(blob,`${safeSite}_recording.${mime.includes('mp4')?'mp4':'webm'}`,elapsedSec,res.filePath||'',res.audioDevice||'',res.exeVersion||'');
     return;
   }
@@ -4122,8 +4171,8 @@ async function stopSiteRecording(skipModal=false){
   openRecReadyModal(blob,`${safeSite}_recording.${ext}`,elapsedSec,'');
 }
 function openRecReadyModal(blob,fileName,durationSec,exePath,audioDevice,exeVersion){
-  if(recResultState.url){try{URL.revokeObjectURL(recResultState.url);}catch(e){}}
-  const url=URL.createObjectURL(blob);
+  if(recResultState.url&&recResultState.url.startsWith('blob:')){try{URL.revokeObjectURL(recResultState.url);}catch(e){}}
+  const url=(blob&&blob.localUrl)?blob.localUrl:URL.createObjectURL(blob);
   recResultState={blob,url,fileName:fileName||'ezbridge_recording.webm',duration:Math.max(0.5,Number(durationSec)||0),exePath:exePath||'',sizeBytes:blob.size,audioDevice:audioDevice||'',exeVersion:exeVersion||''};
   const v=document.getElementById('rec-preview-video'),ov=document.getElementById('rec-play-overlay'),meta=document.getElementById('rec-ready-meta');
   if(ov)ov.style.display='flex';
@@ -4248,6 +4297,12 @@ async function startLocalVideoCompress(){
         pb.style.width=pct+'%';pp.innerText=String(pct);
         if(p.status==='done'&&p.filePath){
           clearInterval(recCompressState.pollTimer);recCompressState.pollTimer=null;recCompressState.active=false;
+          const baseName=(recResultState.fileName||'recording').replace(/\.(mp4|webm)$/i,'');
+          document.getElementById('modal-site-rec-compress').style.display='none';
+          if(p.localUrl){
+            openRecReadyModal({size:Number(p.sizeBytes)||0,type:p.mimeType||'video/mp4',localUrl:p.localUrl},`${baseName}_compressed.mp4`,recResultState.duration,p.filePath,recResultState.audioDevice,recResultState.exeVersion);
+            return;
+          }
           st.innerText='Loading compressed video...';
           const totalBytes=Number(p.sizeBytes)||0,chunkLen=512*1024,parts=[];
           for(let off=0;off<totalBytes;off+=chunkLen){
@@ -4258,9 +4313,7 @@ async function startLocalVideoCompress(){
             parts.push(u8);
           }
           const cBlob=new Blob(parts,{type:p.mimeType||'video/mp4'});
-          const baseName=(recResultState.fileName||'recording').replace(/\.(mp4|webm)$/i,'');
-          document.getElementById('modal-site-rec-compress').style.display='none';
-          openRecReadyModal(cBlob,`${baseName}_compressed.mp4`,recResultState.duration,p.filePath);
+          openRecReadyModal(cBlob,`${baseName}_compressed.mp4`,recResultState.duration,p.filePath,recResultState.audioDevice,recResultState.exeVersion);
         }else if(p.status==='error'){
           clearInterval(recCompressState.pollTimer);recCompressState.pollTimer=null;recCompressState.active=false;
           sb.disabled=false;pw.style.display='none';
@@ -4361,7 +4414,90 @@ function sendChatMessage(){const input=document.getElementById('chat-textbox');l
 function renderChatHistory(messagesList,preserveScroll=false){const box=document.getElementById('chat-messages-container');box.innerHTML="";messagesList.forEach(msg=>appendSingleChatMessage(msg,preserveScroll));if(!preserveScroll)box.scrollTop=box.scrollHeight;}
 function appendSingleChatMessage(msg,skipScroll=false){const box=document.getElementById('chat-messages-container'),bubble=document.createElement('div');bubble.className='chat-bubble';bubble.setAttribute('data-sender-id',msg.userId);const isDeleted=(msg.userId==="Deleted"||msg.displayName==="Deleted Account");let roleTagHTML="";if(!isDeleted){if(msg.role==='Owner')roleTagHTML=`<span class="role-tag role-owner">OWNER</span>`;else if(msg.role==='Dev')roleTagHTML=`<span class="role-tag role-dev">DEVELOPER</span>`;else if(msg.role==='Admin')roleTagHTML=`<span class="role-tag role-admin">ADMIN</span>`;}const copyBtnHTML=(!isDeleted&&(userRole==='Owner'||userRole==='Dev'||userRole==='Admin'))?`<button class="btn-secondary" style="padding:2px 6px;font-size:0.65rem;margin-left:6px;" onclick="copyTextValue('${escapeHtml(msg.userId)}')">Copy ID</button>`:'';const resolvedProfile=isDeleted?{displayName:"Deleted Account",pfpData:msg.pfpData||currentProfile.pfpData}:{displayName:(cachedUserProfiles[msg.userId]?cachedUserProfiles[msg.userId].displayName:msg.displayName),pfpData:(cachedUserProfiles[msg.userId]?cachedUserProfiles[msg.userId].pfpData:msg.pfpData)};if(!isDeleted&&!cachedUserProfiles[msg.userId]&&!profileFetchInFlight[msg.userId]&&msg.userId&&msg.userId!=="Guest"){profileFetchInFlight[msg.userId]=true;socket.emit('eb_get_profile',{targetUserId:msg.userId});}const canClick=(!isDeleted&&msg.userId&&msg.userId!=="Guest");const clickAttr=canClick?` onclick="openUserProfilePopup('${escapeHtml(msg.userId)}')"`:'';const cursorStyle=canClick?'cursor:pointer;':'cursor:default;';const dispName=(resolvedProfile.displayName&&String(resolvedProfile.displayName).trim())?resolvedProfile.displayName:((msg.displayName&&String(msg.displayName).trim())?msg.displayName:(msg.userId||'Guest'));const pfpHTML=`<img class="chat-pfp-img" src="${resolvedProfile.pfpData||''}" style="width:20px;height:20px;border-radius:50% !important;vertical-align:middle;margin-right:4px;object-fit:cover;${cursorStyle}"${clickAttr}>`;bubble.innerHTML=`<div style="font-size:0.75rem;font-weight:bold;color:var(--accent);margin-bottom:4px;display:flex;align-items:center;flex-wrap:wrap;gap:2px;"><span class="chat-pfp-slot">${pfpHTML}</span><span class="chat-name-slot" style="${cursorStyle}"${clickAttr}>${escapeHtml(dispName)}</span>${roleTagHTML}${copyBtnHTML}</div><div>${escapeHtml(msg.text)}</div>`;box.appendChild(bubble);if(!skipScroll)box.scrollTop=box.scrollHeight;}
 function refreshChatAvatars(userId){if(!cachedUserProfiles[userId]||userId==="Deleted")return;const profile=cachedUserProfiles[userId];document.querySelectorAll(`.chat-bubble[data-sender-id="${userId}"]`).forEach(b=>{const nameSlot=b.querySelector('.chat-name-slot'),pfpSlot=b.querySelector('.chat-pfp-slot');if(nameSlot&&profile.displayName&&String(profile.displayName).trim()){nameSlot.innerText=profile.displayName;nameSlot.style.cursor='pointer';nameSlot.onclick=()=>openUserProfilePopup(userId);}if(pfpSlot)pfpSlot.innerHTML=`<img class="chat-pfp-img" src="${profile.pfpData||''}" style="width:20px;height:20px;border-radius:50% !important;vertical-align:middle;margin-right:4px;object-fit:cover;cursor:pointer;" onclick="openUserProfilePopup('${escapeHtml(userId)}')">`;});}
-function openAssistantModal(floatingCtx=null){assistantContextType=floatingCtx;assistantFloatingMode=Boolean(floatingCtx);assistantMinimized=false;assistantMaximized=false;const modal=document.getElementById('modal-assistant'),card=document.getElementById('assistant-card'),minBtn=document.getElementById('btn-assistant-min'),maxBtn=document.getElementById('btn-assistant-max'),ctxBadge=document.getElementById('assistant-context-badge'),hdr=document.getElementById('assistant-drag-header'),browBar=document.getElementById('assistant-browsing-bar');document.getElementById('assistant-min-pill').style.display='none';if(browBar)browBar.style.display=floatingCtx?'none':'block';updateBrowserToggleUI(aiBrowsingMode);if(assistantFloatingMode){document.body.appendChild(modal);modal.classList.add('eb-topmost');modal.style.background='transparent';modal.style.backdropFilter='none';modal.style.pointerEvents='none';modal.style.zIndex='9999990';card.classList.add('assistant-floating-card');card.classList.remove('maximized');card.style.pointerEvents='auto';minBtn.style.display='inline-block';maxBtn.style.display='inline-block';hdr.style.cursor='move';ctxBadge.style.display='block';ctxBadge.innerText=floatingCtx==='serverscript'?'Shortcut: Reading ServerScript & supporting line-based edits':'Shortcut: Reading Site HTML & supporting line-based edits';}else{modal.classList.remove('eb-topmost');modal.style.background='';modal.style.backdropFilter='';modal.style.pointerEvents='auto';modal.style.zIndex='2000';card.classList.remove('assistant-floating-card','maximized');card.style.left='';card.style.top='';card.style.transform='';card.style.width='95%';card.style.height='92vh';minBtn.style.display='none';maxBtn.style.display='none';hdr.style.cursor='default';ctxBadge.style.display='none';}modal.style.display='flex';socket.emit('eb_assistant_get_quota');renderAssistantHistory();renderAssistantAttachmentsBar();}
+let aiPcControlMode=false,aiPcMaxSteps=20,pendingPcPermReq=null;
+function setAiPcMaxSteps(val,clampInput=false){
+  const n=Math.floor(Number(val));
+  if(!isNaN(n)){
+    const clamped=Math.max(3,Math.min(100,n));
+    aiPcMaxSteps=clamped;
+    const r=document.getElementById('assistant-pc-steps-range'),inp=document.getElementById('assistant-pc-steps-input');
+    if(r&&Number(r.value)!==clamped)r.value=String(clamped);
+    if(inp&&(clampInput||document.activeElement!==inp))inp.value=String(clamped);
+  }else if(clampInput){setAiPcMaxSteps(aiPcMaxSteps||20,true);}
+}
+function toggleAiPcControlMode(force){
+  if(!isExeMode())return alert("PC Control is only available on EzBridge.exe.");
+  aiPcControlMode=(force!==undefined)?Boolean(force):!aiPcControlMode;
+  const btn=document.getElementById('btn-ai-pc-toggle'),sw=document.getElementById('assistant-pc-steps-wrap');
+  if(btn){
+    btn.classList.remove('btn-secondary','btn-green');
+    btn.classList.add(aiPcControlMode?'btn-green':'btn-secondary');
+    btn.innerText=aiPcControlMode?`🖥️ CONTROL PC: ON (${aiPcMaxSteps} steps)`:`🖥️ CONTROL PC (${aiPcMaxSteps} steps • .exe)`;
+  }
+  if(sw)sw.style.display=aiPcControlMode?'flex':'none';
+  syncFloatingChatToExe();
+}
+function openPcPermModal(req){
+  pendingPcPermReq=req;
+  const t=document.getElementById('pc-perm-title'),s=document.getElementById('pc-perm-summary');
+  if(t)t.innerText=req.title||'🖥️ PC Control Permission';
+  if(s)s.innerText=req.summary||'Allow AI PC control?';
+  document.getElementById('modal-pc-perm').style.display='flex';
+  syncFloatingChatToExe();
+}
+function respondPcPermModal(allow){
+  const req=pendingPcPermReq;
+  pendingPcPermReq=null;
+  document.getElementById('modal-pc-perm').style.display='none';
+  if(req&&socket&&socket.connected)socket.emit('eb_assistant_pc_perm_res',{permId:req.permId,allow:Boolean(allow)});
+  syncFloatingChatToExe();
+}
+function floatAssistantToDesktop(){
+  if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.open_floating_assistant_widget!=='function'){
+    return minimizeAssistantModal();
+  }
+  window.pywebview.api.open_floating_assistant_widget(window.ebGetFloatingChatSnapshot());
+}
+function syncFloatingChatToExe(){
+  if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.sync_floating_chat_state!=='function')return;
+  try{window.pywebview.api.sync_floating_chat_state(window.ebGetFloatingChatSnapshot());}catch(e){}
+}
+window.ebGetFloatingChatSnapshot=function(){
+  const stEl=document.getElementById('assistant-status-gen');
+  return {
+    messages:assistantHistory.slice(-30).map(m=>({role:m.role,text:m.text||'',webSources:m.webSources||[],usedPrompt:m.usedPrompt||''})),
+    generating:Boolean(assistantGenerating),
+    statusText:stEl?stEl.innerText:'',
+    tokensLeft:assistantTokensRemaining,
+    model:assistantModel,
+    pcMode:aiPcControlMode,
+    pcMaxSteps:aiPcMaxSteps,
+    pendingPerm:pendingPcPermReq?{permId:pendingPcPermReq.permId,title:pendingPcPermReq.title,summary:pendingPcPermReq.summary}:null
+  };
+};
+window.ebFloatingSendPrompt=function(txt){
+  const inp=document.getElementById('assistant-input');
+  if(inp)inp.value=String(txt||'');
+  handleAssistantSendOrStop();
+  syncFloatingChatToExe();
+};
+window.ebFloatingStopGen=function(){
+  if(assistantGenerating&&socket&&socket.connected)socket.emit('eb_assistant_stop');
+};
+window.ebFloatingTogglePcMode=function(val){
+  toggleAiPcControlMode(val);
+};
+window.ebFloatingSetPcSteps=function(n){
+  setAiPcMaxSteps(n,true);
+  if(aiPcControlMode)toggleAiPcControlMode(true);
+};
+window.ebFloatingRespondPerm=function(allow){
+  respondPcPermModal(allow);
+};
+function openAssistantModal(floatingCtx=null){assistantContextType=floatingCtx;assistantFloatingMode=Boolean(floatingCtx);assistantMinimized=false;assistantMaximized=false;const modal=document.getElementById('modal-assistant'),card=document.getElementById('assistant-card'),minBtn=document.getElementById('btn-assistant-min'),maxBtn=document.getElementById('btn-assistant-max'),ctxBadge=document.getElementById('assistant-context-badge'),hdr=document.getElementById('assistant-drag-header'),browBar=document.getElementById('assistant-browsing-bar');document.getElementById('assistant-min-pill').style.display='none';if(browBar)browBar.style.display=floatingCtx?'none':'block';updateBrowserToggleUI(aiBrowsingMode);
+const pcBar=document.getElementById('assistant-pc-bar'),fBtn=document.getElementById('btn-assistant-float');
+if(pcBar)pcBar.style.display=(isExeMode()&&!floatingCtx)?'block':'none';
+if(fBtn)fBtn.style.display=isExeMode()?'inline-block':'none';if(assistantFloatingMode){document.body.appendChild(modal);modal.classList.add('eb-topmost');modal.style.background='transparent';modal.style.backdropFilter='none';modal.style.pointerEvents='none';modal.style.zIndex='9999990';card.classList.add('assistant-floating-card');card.classList.remove('maximized');card.style.pointerEvents='auto';minBtn.style.display='inline-block';maxBtn.style.display='inline-block';hdr.style.cursor='move';ctxBadge.style.display='block';ctxBadge.innerText=floatingCtx==='serverscript'?'Shortcut: Reading ServerScript & supporting line-based edits':'Shortcut: Reading Site HTML & supporting line-based edits';}else{modal.classList.remove('eb-topmost');modal.style.background='';modal.style.backdropFilter='';modal.style.pointerEvents='auto';modal.style.zIndex='2000';card.classList.remove('assistant-floating-card','maximized');card.style.left='';card.style.top='';card.style.transform='';card.style.width='95%';card.style.height='92vh';minBtn.style.display='none';maxBtn.style.display='none';hdr.style.cursor='default';ctxBadge.style.display='none';}modal.style.display='flex';socket.emit('eb_assistant_get_quota');renderAssistantHistory();renderAssistantAttachmentsBar();}
 function openFloatingAssistantFromEditor(ctx){if(assistantTokensRemaining<=0)return alert("Remaining AI tokens reached 0. Please wait for the 24-hour reset or buy more tokens in the shop.");openAssistantModal(ctx);}
 function closeAssistantModal(){assistantContextType=null;assistantFloatingMode=false;assistantMinimized=false;assistantMaximized=false;document.getElementById('assistant-min-pill').style.display='none';document.getElementById('modal-assistant').style.display='none';}
 function minimizeAssistantModal(){assistantMinimized=true;document.getElementById('modal-assistant').style.display='none';document.getElementById('assistant-min-pill').style.display='block';}
@@ -4507,6 +4643,7 @@ function renderAssistantHistory(){
       const pyCmdsHtml=renderAssistantPyCmdsHtml(m.pyCmds);
       const execCmdsHtml=renderAssistantExecCmdsHtml(m.execCmds);
       const outFilesHtml=renderAiFileCardsHtml(m.outputFiles);
+      const webSourcesHtml=(Array.isArray(m.webSources)&&m.webSources.length)?`<div style="margin-top:6px;padding-top:5px;border-top:1px solid #1e293b;display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><span style="font-size:0.68rem;color:var(--muted);font-weight:bold;">Sources:</span>${m.webSources.map(s=>`<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" onclick="if(isExeMode()&&window.pywebview&&window.pywebview.api){event.preventDefault();window.pywebview.api.open_external_url('${escapeHtml(s.url)}');}" style="font-size:0.68rem;color:#38bdf8;background:#020617;border:1px solid #334155;padding:2px 6px;text-decoration:none;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.title||s.url)}</a>`).join('')}</div>`:'';
       const usedPromptBtnHtml=(m.usedPrompt&&String(m.usedPrompt).trim())?`<div style="margin-top:6px;"><button type="button" class="btn btn-yellow" style="width:auto;margin:0;padding:4px 12px;font-size:0.74rem;" onclick="openUsedPromptModal(${idx})">See used prompt</button></div>`:'';
       let cmdHtml='';
       if(m.command&&!m.cmdHandled){
@@ -4525,7 +4662,7 @@ function renderAssistantHistory(){
         cmdHtml=`<div style="margin-top:8px;padding:8px;background:#020617;border:1px solid var(--border);"><div style="font-size:0.8rem;font-weight:bold;margin-bottom:6px;">${q}</div><div style="display:flex;gap:8px;"><button class="btn btn-green" style="margin:0;padding:4px 10px;font-size:0.75rem;" onclick="handleAssistantCmd(${idx},true)">ALLOW</button><button class="btn btn-danger" style="margin:0;padding:4px 10px;font-size:0.75rem;" onclick="handleAssistantCmd(${idx},false)">DENY</button></div></div>`;
       }
       const msgHtml=(m.text&&m.text.trim())?`<div>${renderAssistantMarkdown(m.text)}</div>`:'';
-      div.innerHTML=`<div style="font-size:0.7rem;color:var(--green);font-weight:bold;">EzBridge AI</div>${thinkHtml}${msgHtml}${usedPromptBtnHtml}${pyCmdsHtml}${execCmdsHtml}${outFilesHtml}${cmdHtml}`;
+      div.innerHTML=`<div style="font-size:0.7rem;color:var(--green);font-weight:bold;">EzBridge AI</div>${thinkHtml}${msgHtml}${webSourcesHtml}${usedPromptBtnHtml}${pyCmdsHtml}${execCmdsHtml}${outFilesHtml}${cmdHtml}`;
     }
     box.appendChild(div);
   });
@@ -4539,7 +4676,13 @@ function renderAssistantHistory(){
   box.scrollTop=box.scrollHeight;
 }
 function handleAssistantCmd(idx,allow){const item=assistantHistory[idx];if(!item)return;item.cmdHandled=true;renderAssistantHistory();if(item.command==='browser_allow'){if(allow)ensureBrowserAudioCtx(true);activeBrowserCmdMsgIdx=allow?idx:null;socket.emit('eb_assistant_browser_allow',{allow:Boolean(allow)});if(allow){const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.cssText='font-size:0.75rem;color:#10b981;text-align:left;';statusDiv.innerText='🌐 Controlling Virtual Browser...';box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;}return;}if(!allow)return;if(item.command==='requestapp'){sendAssistantPrompt(item.code);}else if(item.command==='fetchinfo'){socket.emit('eb_assistant_fetch_info');}else if(item.command==='readlines'){socket.emit('eb_assistant_read_lines',{code:item.code,contextType:assistantContextType,currentScript:getEditorScriptByContext(assistantContextType)});}else{pendingAssistantContinue=Boolean(item.shouldContinue);const targetCtx=(item.command==='editserver'||item.command==='updserver')?'serverscript':((item.command==='editsite'||item.command==='updsite')?'site':null);socket.emit('eb_assistant_apply_command',{command:item.command,code:item.code,chatId:item.chatId||assistantChatId||null,model:assistantModel,modelCfg:item.modelCfg||null,currentScript:targetCtx?getEditorScriptByContext(targetCtx):null});}}
-function sendAssistantPrompt(txt,uploadedAttachments=null){assistantHistory=assistantHistory.filter(m=>m.role!=='interrupted');const userMsg={role:'user',text:txt};if(Array.isArray(uploadedAttachments)&&uploadedAttachments.length>0)userMsg.attachments=uploadedAttachments;assistantHistory.push(userMsg);renderAssistantHistory();if(!assistantChatId&&assistantHistory.filter(m=>m.role==='user').length===1)persistAssistantChat();const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.fontSize='0.75rem';statusDiv.style.color='var(--muted)';statusDiv.style.textAlign='left';statusDiv.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;if(assistantStatusTimer)clearInterval(assistantStatusTimer);assistantStatusTimer=setInterval(()=>{const el=document.getElementById('assistant-status-gen');if(el&&!el.innerText.startsWith('🌐'))el.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];},5000);const ctxRaw=assistantContextType?getEditorScriptByContext(assistantContextType):'';const ctxScript=(ctxRaw&&ctxRaw.trim())?ctxRaw:null;const tempEl=document.getElementById('assistant-temp-slider'),thinkEl=document.getElementById('assistant-think-select');const temperature=tempEl?parseFloat(tempEl.value):0.4,thinkingLevel=thinkEl?thinkEl.value:'medium';setAiBrowserMaxSteps(aiBrowserMaxSteps,true);socket.emit('eb_assistant_send',{model:assistantModel,temperature,thinkingLevel,browsingMode:aiBrowsingMode,maxSteps:aiBrowserMaxSteps,chatId:assistantChatId,contextType:assistantContextType,contextScript:ctxScript,attachments:uploadedAttachments||[],messages:buildAssistantMessagesForSend()});}
+function sendAssistantPrompt(txt,uploadedAttachments=null){assistantHistory=assistantHistory.filter(m=>m.role!=='interrupted');const userMsg={role:'user',text:txt};if(Array.isArray(uploadedAttachments)&&uploadedAttachments.length>0)userMsg.attachments=uploadedAttachments;assistantHistory.push(userMsg);renderAssistantHistory();if(!assistantChatId&&assistantHistory.filter(m=>m.role==='user').length===1)persistAssistantChat();const box=document.getElementById('assistant-chat-box');const statusDiv=document.createElement('div');statusDiv.id='assistant-status-gen';statusDiv.style.fontSize='0.75rem';statusDiv.style.color='var(--muted)';statusDiv.style.textAlign='left';statusDiv.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];box.appendChild(statusDiv);box.scrollTop=box.scrollHeight;if(assistantStatusTimer)clearInterval(assistantStatusTimer);assistantStatusTimer=setInterval(()=>{const el=document.getElementById('assistant-status-gen');if(el&&!el.innerText.startsWith('🌐'))el.innerText=ASSISTANT_STATUSES[Math.floor(Math.random()*ASSISTANT_STATUSES.length)];},5000);const ctxRaw=assistantContextType?getEditorScriptByContext(assistantContextType):'';const ctxScript=(ctxRaw&&ctxRaw.trim())?ctxRaw:null;const tempEl=document.getElementById('assistant-temp-slider'),thinkEl=document.getElementById('assistant-think-select');const temperature=tempEl?parseFloat(tempEl.value):0.4,thinkingLevel=thinkEl?thinkEl.value:'medium';setAiBrowserMaxSteps(aiBrowserMaxSteps,true);(async()=>{
+  let pcScreenFrame=null,pcScreenHints=null;
+  if(aiPcControlMode&&isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.capture_pc_screen==='function'){
+    try{const sc=await window.pywebview.api.capture_pc_screen();if(sc&&sc.frameBase64){pcScreenFrame=sc.frameBase64;pcScreenHints=sc.hints||'';}}catch(e){}
+  }
+  socket.emit('eb_assistant_send',{model:assistantModel,temperature,thinkingLevel,browsingMode:aiBrowsingMode,maxSteps:aiBrowserMaxSteps,pcMode:aiPcControlMode&&isExeMode(),pcMaxSteps:aiPcMaxSteps,pcScreenFrame,pcScreenHints,chatId:assistantChatId,contextType:assistantContextType,contextScript:ctxScript,attachments:uploadedAttachments||[],messages:buildAssistantMessagesForSend()});
+})();}
 function stopAssistantStatusCycle(){if(assistantStatusTimer){clearInterval(assistantStatusTimer);assistantStatusTimer=null;}const el=document.getElementById('assistant-status-gen');if(el)el.remove();const sb=document.getElementById('assistant-streaming-bubble');if(sb)sb.remove();}
 function finishAssistantGen(){assistantGenerating=false;assistantTaskId=null;if(assistantPingTimer){clearInterval(assistantPingTimer);assistantPingTimer=null;}stopAssistantStatusCycle();syncPyCmdElapsedTimer();const btn=document.getElementById('btn-assistant-send');if(btn)btn.innerText="Generate";}
 function playAsset1NotificationSound(){if(!soundOn('notif'))return;const snd=cachedAssetsRam[1]||loadCachedAssetCookie(1);if(snd&&typeof snd==='string'){try{new Audio(snd).play().catch(()=>{});}catch(e){}return;}if(socket&&socket.connected)socket.emit('RemoteEvent',{type:'eb_asset_get_1'});}
@@ -6021,6 +6164,7 @@ function getPersistableAssistantMessages(){
       if(Array.isArray(m.execCmds)&&m.execCmds.length)o.execCmds=m.execCmds.map(c=>({cmdId:c.cmdId,label:c.label,status:c.status,info:c.info,cmd:c.cmd}));
       if(Array.isArray(m.outputFiles)&&m.outputFiles.length)o.outputFiles=m.outputFiles;
       if(m.usedPrompt){o.usedPrompt=m.usedPrompt;o.usedPromptLines=m.usedPromptLines||0;}
+      if(Array.isArray(m.webSources)&&m.webSources.length)o.webSources=m.webSources;
     }
     return o;
   });
@@ -6131,7 +6275,7 @@ function attachAssistantExtraEvents(s){
   s.on('eb_assistant_chat_data',(d)=>{
     assistantChatId=d.chatId;assistantQueuedLocal=[];
     clearStagedAttachments();
-    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,attachments:Array.isArray(m.attachments)?m.attachments:undefined,outputFiles:Array.isArray(m.outputFiles)?m.outputFiles:undefined,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||'',cmd:c.cmd})),usedPrompt:m.usedPrompt||'',usedPromptLines:m.usedPromptLines||0,cmdHandled:true}));
+    assistantHistory=(d.messages||[]).map(m=>({role:m.role,text:m.text,thinking:m.thinking||'',showThinking:false,taskId:null,attachments:Array.isArray(m.attachments)?m.attachments:undefined,outputFiles:Array.isArray(m.outputFiles)?m.outputFiles:undefined,pyCmds:(m.pyCmds||[]).map(c=>({cmdId:c.cmdId,status:c.status==='running'?'error':(c.status||'success'),statusText:c.statusText||'>_ Command',elapsedSec:c.elapsedSec||'0.0',startedAt:0})),execCmds:(m.execCmds||[]).map(c=>({cmdId:c.cmdId,label:c.label||'Command',status:c.status==='pending'?'error':(c.status||'success'),info:c.info||'',cmd:c.cmd})),usedPrompt:m.usedPrompt||'',usedPromptLines:m.usedPromptLines||0,webSources:Array.isArray(m.webSources)?m.webSources:[],cmdHandled:true}));
     const p=document.getElementById('assistant-chats-panel');if(p)p.style.display='none';
     renderAssistantHistory();
   });
