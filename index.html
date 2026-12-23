@@ -2040,7 +2040,7 @@ function renderStreamLinkGrid(){
   if(!grid)return;
   if(cnt)cnt.innerText=`${streamLinkState.members.length}/10`;
   const existingIds=new Set(streamLinkState.members.map(m=>m.id));
-  Array.from(grid.children).forEach(ch=>{if(!existingIds.has(ch.dataset.mid))ch.remove();});
+  Array.from(grid.children).forEach(ch=>{if(!existingIds.has(ch.dataset.mid)){EbStreamSyncEngine.clearPeer(ch.dataset.mid);ch.remove();}});
   streamLinkState.members.forEach(m=>{
     let tile=grid.querySelector(`[data-mid="${m.id}"]`);
     if(!tile){
@@ -2067,6 +2067,11 @@ function renderStreamLinkGrid(){
     }
   });
 }
+let streamLinkPingInt=null;
+function startStreamLinkHeartbeat(){if(streamLinkPingInt)clearInterval(streamLinkPingInt);streamLinkPingInt=setInterval(()=>{if(streamLinkState.active&&streamLinkState.streamId&&socket&&socket.connected)socket.emit('eb_stream_link_ping',{streamId:streamLinkState.streamId});},4000);}
+function stopStreamLinkHeartbeat(){if(streamLinkPingInt){clearInterval(streamLinkPingInt);streamLinkPingInt=null;}}
+window.addEventListener('pagehide',()=>{if(streamLinkState.active&&streamLinkState.streamId&&socket&&socket.connected){try{socket.emit('eb_stream_link_leave',{streamId:streamLinkState.streamId});}catch(e){}}});
+window.addEventListener('beforeunload',()=>{if(streamLinkState.active&&streamLinkState.streamId&&socket&&socket.connected){try{socket.emit('eb_stream_link_leave',{streamId:streamLinkState.streamId});}catch(e){}}});
 function checkStreamLinkRoute(){
   const m=(window.location.hash||'').match(/^#\/stream\/([A-Za-z0-9]{30})\/?$/);
   if(!m)return false;
@@ -2077,7 +2082,7 @@ function checkStreamLinkRoute(){
 }
 function openStreamLinkRoom(streamId){
   streamLinkState.active=true;streamLinkState.streamId=streamId;
-  document.getElementById('modal-stream-link-room').style.display='flex';
+  document.getElementById('modal-stream-link-room').style.display='flex';startStreamLinkHeartbeat();
   document.getElementById('sl-status-txt').innerText='Joining room...';
   const tryJoin=()=>{
     if(!streamLinkState.active)return;
@@ -2171,7 +2176,7 @@ async function toggleStreamLinkSource(mode){
     }catch(e){}
   }
 }
-function leaveStreamLinkRoom(){
+function leaveStreamLinkRoom(){stopStreamLinkHeartbeat();
   stopStreamLinkLocalMedia(true);
   if(socket&&socket.connected&&streamLinkState.streamId)socket.emit('eb_stream_link_leave',{streamId:streamLinkState.streamId});
   EbStreamSyncEngine.clearAll();
