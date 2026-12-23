@@ -5620,7 +5620,7 @@ const asset = await fetch(TUNNEL_URL + "/eb_asset_get_" + assetId).then(r => r.j
 ==================================================
 5 - AI GENERATION API (Streaming is NOT supported)
 ==================================================
-- Available models: "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b".
+- Available models: "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:31b", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b".
 - Parameters & Min/Max Limits:
   * key / aiKey: string (REQUIRED, 50-char AI Auth Key).
   * model: string (REQUIRED, one of the 5 models above).
@@ -5799,7 +5799,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
    Output: { "status": "success", "events": [{ "type": "id_verified", "clientId": "..." }] }
 
 5. CALL AI DIRECTLY (Streaming is NOT supported; Requires AI Auth Key):
-   Description: Sends a prompt to an EzBridge AI model ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
+   Description: Sends a prompt to an EzBridge AI model ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:31b", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
    Min/Max Limits:
    - Temp: min 0.0, max 1.0 (default 0.0)
    - Mtokens: min 1, max 25000 output tokens (default 1500)
@@ -5920,7 +5920,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
    socket.on("RemoteEvent", pkt => { if (pkt.type === "server_reply") console.log(pkt.data); });
 
 6. DIRECT WEBSOCKET AI CALL (Streaming is NOT supported; Requires AI Auth Key):
-   Description: Calls an EzBridge AI model directly from the client ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
+   Description: Calls an EzBridge AI model directly from the client ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:31b", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
    Min/Max Limits: Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars, 20 req/min, min 200ms cooldown, max 10 queued. AI Key max 500,000 tokens (starts 1,000 free; 50 tokens = 1 EzCoin).
    socket.emit("eb_callai_direct", { key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Instruction: "...", Prompt: "Hi!" });
    socket.on("eb_ai_response", res => { console.log(res.text || res.error); });
