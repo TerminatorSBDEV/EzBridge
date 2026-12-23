@@ -5852,7 +5852,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 10. SERVER-SIDE AI GENERATION:
     Description: Calls AI securely from ServerScript without exposing your AI Key to clients.
-    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-2500 chars, Prompt 1-60000 chars.
+    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:31b"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars.
     - Server.eb_callai({ key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.5, Mtokens: 1500, Instruction: "...", Prompt: "..." }, res => { console.log(res.text || res.error); });
     - Server.stopAILatest(); Server.stopAIAll(); Server.stopAIId(id);
 
@@ -5921,7 +5921,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 6. DIRECT WEBSOCKET AI CALL (Streaming is NOT supported; Requires AI Auth Key):
    Description: Calls an EzBridge AI model directly from the client ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
-   Min/Max Limits: Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-2500 chars, Prompt 1-60000 chars, 20 req/min, min 200ms cooldown, max 10 queued. AI Key max 500,000 tokens (starts 1,000 free; 50 tokens = 1 EzCoin).
+   Min/Max Limits: Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars, 20 req/min, min 200ms cooldown, max 10 queued. AI Key max 500,000 tokens (starts 1,000 free; 50 tokens = 1 EzCoin).
    socket.emit("eb_callai_direct", { key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Instruction: "...", Prompt: "Hi!" });
    socket.on("eb_ai_response", res => { console.log(res.text || res.error); });
 
@@ -5948,7 +5948,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 10. SERVER-SIDE AI GENERATION:
     Description: Runs AI inference from ServerScript without exposing your AI Key to clients.
-    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-2500 chars, Prompt 1-60000 chars.
+    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:31b"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars.
     - Server.eb_callai({ key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Instruction: "...", Prompt: "..." }, res => {});
     - Server.stopAILatest(); Server.stopAIAll(); Server.stopAIId(id);
 
