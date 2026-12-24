@@ -3074,7 +3074,11 @@ s.on('eb_transfer_meta',async(d)=>{
   if(!d)return;
   transferState.totalBytes=Number(d.totalBytes)||0;
   transferState.expectedSha256=String(d.sha256||'');
-  transferState.chunks=[];transferState.receivedBytes=0;
+  if(!d.resumedFrom){transferState.chunks=[];transferState.receivedBytes=0;}
+  transferState.aesKeyB64=d.aesKeyB64||'';
+  if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.transfer_save_init==='function'){
+    await window.pywebview.api.transfer_save_init(d.transferId,d.totalBytes,d.totalChunks||1,d.sha256||'',d.aesKeyB64||'',!d.resumedFrom);
+  }
   if(d.aesKeyB64){
     const rawBin=atob(d.aesKeyB64),raw=new Uint8Array(rawBin.length);
     for(let i=0;i<rawBin.length;i++)raw[i]=rawBin.charCodeAt(i);
@@ -5231,7 +5235,7 @@ function renderDmMessages(preserveScroll){const box=document.getElementById('dm-
 function downloadDmMedia(mediaId){if(dmMediaDlCache[mediaId]||dmMediaDlPending[mediaId])return;dmMediaDlPending[mediaId]={chunks:[],total:1,pct:0};if(currentGc)renderGcMessages(true);else renderDmMessages(true);socket.emit('eb_dm_download_media',{mediaId});}
 let activeDmAudioEl=null,activeDmAudioBtn=null;
 function toggleDmAudioPlay(mediaId,mimeType,btn){if(!dmMediaDlCache[mediaId]){autoPlayDmAudioId=mediaId;downloadDmMedia(mediaId);return;}if(activeDmAudioEl&&activeDmAudioBtn===btn&&!activeDmAudioEl.paused){activeDmAudioEl.pause();btn.innerText="Play";return;}if(activeDmAudioEl){activeDmAudioEl.pause();if(activeDmAudioBtn)activeDmAudioBtn.innerText="Play";}const aud=new Audio(`data:${mimeType};base64,${dmMediaDlCache[mediaId]}`);activeDmAudioEl=aud;activeDmAudioBtn=btn;btn.innerText="Pause";aud.onended=()=>{btn.innerText="Play";};aud.play().catch(()=>{btn.innerText="Play";});}
-function downloadDmFileToDisk(mediaId,fileName,mimeType){if(!dmMediaDlCache[mediaId]){autoSaveDmFile={mediaId,fileName,mimeType};downloadDmMedia(mediaId);return;}const a=document.createElement('a');a.href=`data:${mimeType};base64,${dmMediaDlCache[mediaId]}`;a.download=fileName||'file';document.body.appendChild(a);a.click();a.remove();}
+function downloadDmFileToDisk(mediaId,fileName,mimeType){if(!dmMediaDlCache[mediaId]){autoSaveDmFile={mediaId,fileName,mimeType};downloadDmMedia(mediaId);return;}triggerBlobDownload(dmMediaDlCache[mediaId],fileName||'file',mimeType||'application/octet-stream');}
 async function startDmMicRecording(){if(!currentDmPeer)return;if(!(await requestExePermission('Private Chat requests Microphone access')))return;try{dmMicStream=await navigator.mediaDevices.getUserMedia({audio:true});dmMicChunks=[];dmMicSeconds=0;document.getElementById('dm-mic-timer').innerText="0:00";document.getElementById('dm-mic-recorder-bar').style.display='flex';const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';dmMicRecorder=new MediaRecorder(dmMicStream,{mimeType:mime,audioBitsPerSecond:32000});dmMicRecorder.ondataavailable=(e)=>{if(e.data&&e.data.size>0)dmMicChunks.push(e.data);};dmMicRecorder.start(250);const ctxA=new (window.AudioContext||window.webkitAudioContext)(),src=ctxA.createMediaStreamSource(dmMicStream);dmMicAnalyser=ctxA.createAnalyser();dmMicAnalyser.fftSize=64;src.connect(dmMicAnalyser);const specCanvas=document.getElementById('dm-mic-spectrum'),sCtx=specCanvas.getContext('2d'),dataArr=new Uint8Array(dmMicAnalyser.frequencyBinCount);function drawSpec(){if(!dmMicStream)return;dmMicAnalyser.getByteFrequencyData(dataArr);sCtx.fillStyle='#000';sCtx.fillRect(0,0,specCanvas.width,specCanvas.height);const bw=specCanvas.width/dataArr.length;for(let i=0;i<dataArr.length;i++){const h=(dataArr[i]/255)*specCanvas.height;sCtx.fillStyle='#10b981';sCtx.fillRect(i*bw,specCanvas.height-h,bw-1,h);}dmMicAnimFrame=requestAnimationFrame(drawSpec);}drawSpec();if(dmMicTimerInt)clearInterval(dmMicTimerInt);dmMicTimerInt=setInterval(()=>{dmMicSeconds++;const m=Math.floor(dmMicSeconds/60),s=String(dmMicSeconds%60).padStart(2,'0');document.getElementById('dm-mic-timer').innerText=`${m}:${s}`;if(dmMicSeconds>=300)sendRecordedDmAudio();},1000);}catch(e){alert("Microphone permission denied or unavailable.");}}
 function stopDmMicStreams(){if(dmMicTimerInt){clearInterval(dmMicTimerInt);dmMicTimerInt=null;}if(dmMicAnimFrame){cancelAnimationFrame(dmMicAnimFrame);dmMicAnimFrame=null;}if(dmMicStream){dmMicStream.getTracks().forEach(t=>t.stop());dmMicStream=null;}document.getElementById('dm-mic-recorder-bar').style.display='none';}
 function discardRecordedDmAudio(){if(dmMicRecorder&&dmMicRecorder.state!=='inactive')try{dmMicRecorder.stop();}catch(e){}dmMicChunks=[];stopDmMicStreams();}
@@ -5453,7 +5457,19 @@ window.ebVnetSendSignal=function(netId,targetUserId,payload){
 
 /* ===== PART 2: TRANSFER SERVER CLIENT LOGIC (AES-256-GCM + SHA-256) ===== */
 let transferState={open:false,transferId:null,role:null,code:'',startedByMe:false,aesKey:null,chunks:[],receivedBytes:0,totalBytes:0,expectedSha256:'',fileName:'EzBridge Servers.zip'};
-function openTransferServerModal(){
+
+/* Resumable Transfer Storage (IndexedDB in browser, .part file on disk in EzBridge.exe) */
+function ebTrIdbOpen(){
+  return new Promise((res,rej)=>{
+    const rq=indexedDB.open('eb_transfer_resume_db',1);
+    rq.onupgradeneeded=()=>{if(!rq.result.objectStoreNames.contains('chunks'))rq.result.createObjectStore('chunks');};
+    rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);
+  });
+}
+async function ebTrIdbPut(k,v){const db=await ebTrIdbOpen();return new Promise((res,rej)=>{const tx=db.transaction('chunks','readwrite');tx.objectStore('chunks').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+async function ebTrIdbGet(k){const db=await ebTrIdbOpen();return new Promise((res,rej)=>{const tx=db.transaction('chunks','readonly');const r=tx.objectStore('chunks').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function ebTrIdbClear(){const db=await ebTrIdbOpen();return new Promise((res)=>{const tx=db.transaction('chunks','readwrite');tx.objectStore('chunks').clear();tx.oncomplete=()=>res();tx.onerror=()=>res();});}
+async function openTransferServerModal(){
   if(userRole!=='Owner')return alert("Permission denied! Owner only.");
   closeUniversalPanelModal();
   transferState={open:true,transferId:null,role:null,code:'',startedByMe:false,aesKey:null,chunks:[],receivedBytes:0,totalBytes:0,expectedSha256:'',fileName:'EzBridge Servers.zip'};
@@ -5463,19 +5479,33 @@ function openTransferServerModal(){
   document.getElementById('transfer-progress-wrap').style.display='none';
   const btn=document.getElementById('btn-transfer-start');btn.disabled=false;btn.innerText='0/2 - Start Transfer';
   document.getElementById('modal-transfer-server').style.display='flex';
+  // Check for saved partial download to resume!
+  let savedMeta=null;
+  if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.transfer_save_status==='function'){
+    const st=await window.pywebview.api.transfer_save_status();
+    if(st&&st.hasPartial&&st.transferId)savedMeta=st;
+  }else{
+    try{savedMeta=await ebTrIdbGet('meta');}catch(e){}
+  }
+  if(savedMeta&&savedMeta.transferId&&savedMeta.nextChunk>0){
+    if(confirm(`Found incomplete transfer (${((savedMeta.receivedBytes||0)/(1024*1024)).toFixed(2)} / ${((savedMeta.totalBytes||1)/(1024*1024)).toFixed(2)} MB).\n\nResume download?`)){
+      transferState.transferId=savedMeta.transferId;
+      transferState.totalBytes=savedMeta.totalBytes;
+      transferState.expectedSha256=savedMeta.sha256;
+      transferState.receivedBytes=savedMeta.receivedBytes||0;
+      if(savedMeta.aesKeyB64){
+        const rawBin=atob(savedMeta.aesKeyB64),raw=new Uint8Array(rawBin.length);for(let i=0;i<rawBin.length;i++)raw[i]=rawBin.charCodeAt(i);
+        transferState.aesKey=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+      }
+      document.getElementById('transfer-status-display').innerText='Resuming incomplete transfer...';
+      if(socket&&socket.connected)socket.emit('eb_transfer_resume',{transferId:savedMeta.transferId,nextChunkIndex:savedMeta.nextChunk});
+      return;
+    }else{
+      if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.transfer_save_clear==='function')await window.pywebview.api.transfer_save_clear();
+      else await ebTrIdbClear();
+    }
+  }
   if(socket&&socket.connected)socket.emit('eb_transfer_join');
-}
-function closeTransferServerModal(){
-  if(transferState.open&&socket&&socket.connected)socket.emit('eb_transfer_cancel');
-  transferState.open=false;
-  document.getElementById('modal-transfer-server').style.display='none';
-}
-function clickStartServerTransfer(){
-  if(!transferState.open||!socket||!socket.connected)return;
-  if(transferState.startedByMe)return;
-  transferState.startedByMe=true;
-  document.getElementById('btn-transfer-start').disabled=true;
-  socket.emit('eb_transfer_ready');
 }
 async function handleTransferEncryptedChunk(d){
   if(!transferState.open||!d||!transferState.aesKey)return;
@@ -5483,38 +5513,60 @@ async function handleTransferEncryptedChunk(d){
     const ivBin=atob(d.iv),iv=new Uint8Array(ivBin.length);for(let i=0;i<ivBin.length;i++)iv[i]=ivBin.charCodeAt(i);
     const ctBin=atob(d.data),ct=new Uint8Array(ctBin.length);for(let i=0;i<ctBin.length;i++)ct[i]=ctBin.charCodeAt(i);
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},transferState.aesKey,ct);
-    transferState.chunks[d.index]=new Uint8Array(plain);
-    transferState.receivedBytes+=plain.byteLength;
+    const u8=new Uint8Array(plain);
     const tot=Math.max(1,transferState.totalBytes||d.totalBytes||1);
+    if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.transfer_save_chunk==='function'){
+      let bin='';for(let i=0;i<u8.length;i+=8192)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
+      const wr=await window.pywebview.api.transfer_save_chunk(d.index,btoa(bin));
+      transferState.receivedBytes=(wr&&wr.receivedBytes)||(transferState.receivedBytes+u8.length);
+    }else{
+      transferState.chunks[d.index]=u8;
+      transferState.receivedBytes+=u8.length;
+      await ebTrIdbPut('c_'+d.index,u8);
+      await ebTrIdbPut('meta',{transferId:transferState.transferId,totalBytes:tot,totalChunks:d.total,sha256:transferState.expectedSha256,aesKeyB64:transferState.aesKeyB64||'',nextChunk:d.index+1,receivedBytes:transferState.receivedBytes});
+    }
     const pct=Math.min(100,Math.floor((transferState.receivedBytes/tot)*100));
     document.getElementById('transfer-progress-wrap').style.display='block';
     document.getElementById('transfer-progress-bar').style.width=pct+'%';
     document.getElementById('transfer-progress-pct').innerText=String(pct);
     document.getElementById('transfer-progress-detail').innerText=`${(transferState.receivedBytes/(1024*1024)).toFixed(2)} / ${(tot/(1024*1024)).toFixed(2)} MB`;
-    if(d.index===d.total-1||transferState.receivedBytes>=tot){
-      const allReady=transferState.chunks.filter(Boolean).length===d.total;
-      if(!allReady)return;
+    if(d.index>=d.total-1){
       document.getElementById('transfer-status-display').innerText='Verifying SHA-256 hash...';
-      const blob=new Blob(transferState.chunks,{type:'application/zip'});
-      const fullBuf=await blob.arrayBuffer();
-      const dig=await crypto.subtle.digest('SHA-256',fullBuf);
-      const gotSha=Array.from(new Uint8Array(dig)).map(b=>b.toString(16).padStart(2,'0')).join('');
-      if(transferState.expectedSha256&&gotSha!==transferState.expectedSha256){
-        document.getElementById('transfer-status-display').innerText='SHA-256 MISMATCH! Transfer aborted.';
-        return alert("SHA-256 integrity check failed! Please retry the transfer.");
+      if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.transfer_save_finalize==='function'){
+        const fin=await window.pywebview.api.transfer_save_finalize(transferState.expectedSha256);
+        if(!fin||!fin.ok){document.getElementById('transfer-status-display').innerText='SHA-256 MISMATCH!';return alert((fin&&fin.error)||'SHA-256 verification failed!');}
+        document.getElementById('transfer-status-display').innerText='Verified! Saved to '+fin.savedPath;
+        alert("Download complete & SHA-256 verified!\nSaved to: "+fin.savedPath+"\n\nPlease extract \"EzBridge Servers.zip\" and run \"python sv.py\" inside the \"EzBridge Server\" folder.");
+        socket.emit('eb_transfer_download_ok',{transferId:transferState.transferId,sha256:fin.sha256});
+      }else{
+        const parts=[];for(let i=0;i<d.total;i++)parts.push(transferState.chunks[i]||await ebTrIdbGet('c_'+i));
+        const blob=new Blob(parts,{type:'application/zip'});
+        const dig=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+        const gotSha=Array.from(new Uint8Array(dig)).map(b=>b.toString(16).padStart(2,'0')).join('');
+        if(transferState.expectedSha256&&gotSha!==transferState.expectedSha256){document.getElementById('transfer-status-display').innerText='SHA-256 MISMATCH!';return alert("SHA-256 integrity check failed!");}
+        await ebTrIdbClear();
+        const url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download='EzBridge Servers.zip';document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),4000);
+        alert("Download complete & SHA-256 verified!\n\nPlease extract \"EzBridge Servers.zip\" and run \"python sv.py\" inside the \"EzBridge Server\" folder.");
+        socket.emit('eb_transfer_download_ok',{transferId:transferState.transferId,sha256:gotSha});
       }
-      document.getElementById('transfer-status-display').innerText='Verified! Downloading EzBridge Servers.zip...';
-      const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='EzBridge Servers.zip';document.body.appendChild(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),4000);
-      alert("Download complete & SHA-256 verified!\n\nPlease extract \"EzBridge Servers.zip\" and run \"python sv.py\" inside the \"EzBridge Server\" folder.\nYour source server remains active until the new server confirms it is running.");
-      socket.emit('eb_transfer_download_ok',{transferId:transferState.transferId,sha256:gotSha});
     }
   }catch(e){
     document.getElementById('transfer-status-display').innerText='Decryption error: '+e.message;
   }
 }
-
+function closeTransferServerModal(){
+  if(transferState.open&&socket&&socket.connected)socket.emit('eb_transfer_cancel');
+  transferState.open=false;
+  document.getElementById('modal-transfer-server').style.display='none';
+}
+function clickStartServerTransfer(){
+  if(!transferState.open||!socket||!socket.connected||transferState.startedByMe)return;
+  transferState.startedByMe=true;
+  document.getElementById('btn-transfer-start').disabled=true;
+  socket.emit('eb_transfer_ready');
+}
 function escapeHtml(str){return String(str||'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function copyTextValue(text){navigator.clipboard.writeText(text);alert(`Copied to clipboard: ${text}`);}
 function openUniversalPanelModal(){if(userRole!=='Owner'&&userRole!=='Dev'&&userRole!=='Admin')return alert("Permission denied! Admin/Dev/Owner only.");applyRolePermissions();if((userRole==='Owner'||userRole==='Dev')&&socket&&socket.connected)socket.emit('eb_get_global_flags');updateDevFlagsButtonsUI();document.getElementById('modal-universal-panel').style.display='flex';}
@@ -6653,7 +6705,27 @@ function uploadSingleAssistantFile(att,idx,totalCount){
     reader.readAsDataURL(att.file);
   });
 }
-function triggerBlobDownload(b64,fileName,mimeType){
+async function triggerBlobDownload(b64,fileName,mimeType){
+  if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.begin_save_blob==='function'){
+    try{
+      const beg=await window.pywebview.api.begin_save_blob(fileName||'download.bin');
+      if(beg&&beg.cancelled)return;
+      if(beg&&beg.ok){
+        const step=512*1024;
+        for(let i=0;i<b64.length;i+=step){
+          const rawSlice=atob(b64.slice(i,i+step));
+          const wr=await window.pywebview.api.append_save_blob_chunk(beg.token,btoa(rawSlice));
+          if(!wr||!wr.ok)return alert("Failed while saving file chunk.");
+        }
+        const fin=await window.pywebview.api.finish_save_blob(beg.token);
+        if(fin&&fin.ok)alert("Saved file to:\n"+fin.savedPath);
+        return;
+      }
+    }catch(e){}
+  }
+  triggerBlobDownloadBrowser(b64,fileName,mimeType);
+}
+function triggerBlobDownloadBrowser(b64,fileName,mimeType){
   try{
     const bin=atob(b64),len=bin.length,u8=new Uint8Array(len);
     for(let i=0;i<len;i++)u8[i]=bin.charCodeAt(i);
