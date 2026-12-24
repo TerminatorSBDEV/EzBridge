@@ -1166,6 +1166,93 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
   </div>
 </div>
 </div>
+
+<!-- ===== PART 1: VIRTUAL NETWORK MODALS ===== -->
+<div id="modal-virtual-network" class="overlay" style="display:none;z-index:2400;">
+<div class="card" style="max-width:580px;width:95%;max-height:88vh;display:flex;flex-direction:column;">
+  <h3 style="margin-bottom:8px;">🛜 Virtual Network</h3>
+  <div style="display:flex;gap:6px;margin-bottom:10px;align-items:center;">
+    <input type="text" id="vnet-add-id-input" maxlength="50" placeholder="Enter 50-char Virtual Network ID..." style="flex:1;margin:0;padding:8px;background:#020617;border:1px solid #334155;color:#fff;font-family:monospace;font-size:0.78rem;">
+    <button type="button" class="btn btn-purple" style="width:auto;margin:0;padding:8px 14px;font-size:0.8rem;" onclick="submitVnetJoinRequest()">Add network</button>
+  </div>
+  <div id="vnet-list-container" class="settings-grid" style="flex:1;max-height:none;margin:6px 0 12px 0;"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+    <button type="button" class="btn btn-green" style="width:44px;margin:0;padding:8px 0;font-size:1.15rem;" title="Create Virtual Network" onclick="openVnetCreateModal()">+</button>
+    <button type="button" class="btn btn-secondary" style="flex:1;margin:0;" onclick="closeVirtualNetworkModal()">Close</button>
+  </div>
+</div>
+</div>
+
+<div id="modal-vnet-create" class="overlay" style="display:none;z-index:2450;">
+<div class="card" style="max-width:460px;width:94%;text-align:left;">
+  <h3 id="vnet-create-title" style="text-align:center;font-size:0.95rem;">To create a Virtual Network, please set it up before creating it!</h3>
+  <div class="settings-grid" style="max-height:none;margin:12px 0;">
+    <div class="settings-item">
+      <label>Network Name (optional, max 20 chars):</label>
+      <input type="text" id="vnet-cfg-name" maxlength="20" placeholder="My LAN Network">
+    </div>
+    <div class="settings-item">
+      <label>Max Users (2–10, including owner):</label>
+      <input type="number" id="vnet-cfg-max" min="2" max="10" value="6">
+    </div>
+    <div class="settings-item">
+      <label>Anti DDoS (kicks members sending &gt; 5 MB/s; they may request again):</label>
+      <select id="vnet-cfg-antiddos">
+        <option value="false" selected>Off</option>
+        <option value="true">On</option>
+      </select>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="button" class="btn btn-green" id="vnet-cfg-submit-btn" style="flex:1;margin:0;" onclick="submitVnetCreateOrEdit()">Create Virtual Network</button>
+    <button type="button" class="btn btn-secondary" style="width:110px;margin:0;" onclick="closeVnetCreateModal()">Cancel</button>
+  </div>
+</div>
+</div>
+
+<div id="modal-vnet-detail" class="overlay" style="display:none;z-index:2420;">
+<div class="card" style="max-width:580px;width:95%;max-height:88vh;display:flex;flex-direction:column;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+    <button type="button" class="btn btn-secondary" style="width:auto;margin:0;padding:4px 12px;font-size:0.78rem;" onclick="closeVnetDetailModal()">← Back</button>
+    <h3 id="vnet-detail-title" style="margin:0;font-size:0.95rem;flex:1;text-align:center;word-break:break-word;">Network</h3>
+    <span id="vnet-detail-subnet" style="font-size:0.7rem;color:#eab308;font-family:monospace;">-</span>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:8px;">
+    <button type="button" id="vnet-tab-clients" class="btn btn-purple" style="flex:1;margin:0;padding:6px;font-size:0.8rem;" onclick="switchVnetDetailTab('clients')">Clients</button>
+    <button type="button" id="vnet-tab-requests" class="btn btn-secondary" style="display:none;flex:1;margin:0;padding:6px;font-size:0.8rem;position:relative;" onclick="switchVnetDetailTab('requests')">Requests<span id="vnet-req-tab-dot" class="notif-red-dot" style="display:none;top:4px;right:8px;bottom:auto;">0</span></button>
+  </div>
+  <div id="vnet-detail-status-line" style="font-size:0.74rem;color:#94a3b8;font-family:monospace;margin-bottom:6px;text-align:left;"></div>
+  <div id="vnet-detail-clients-box" class="settings-grid" style="flex:1;max-height:none;margin:0 0 12px 0;"></div>
+  <div id="vnet-detail-requests-box" class="settings-grid" style="display:none;flex:1;max-height:none;margin:0 0 12px 0;"></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button type="button" id="vnet-btn-connect" class="btn btn-green" style="flex:1;margin:0;" onclick="toggleVnetConnect()">Connect</button>
+    <button type="button" id="vnet-btn-test" class="btn" style="display:none;width:110px;margin:0;background:#ffffff !important;color:#000000 !important;border-color:#ffffff !important;" onclick="runVnetConnectivityTest()">Test</button>
+  </div>
+</div>
+</div>
+
+<!-- ===== PART 2: TRANSFER SERVER MODAL ===== -->
+<div id="modal-transfer-server" class="overlay" style="display:none;z-index:2680;">
+<div class="card" style="max-width:500px;width:94%;text-align:center;">
+  <h3 style="color:var(--accent);margin-bottom:8px;">Transfer Server</h3>
+  <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;margin:8px 0 12px 0;">Server transfer: Go on the device you want to transfer this server to, log on EzBridge with your account and click this button too.</p>
+  <div style="background:#020617;border:1px solid #334155;padding:12px;margin-bottom:10px;">
+    <div style="font-size:0.72rem;color:#94a3b8;text-transform:uppercase;">Verification Code (start only if both codes match)</div>
+    <div id="transfer-code-display" style="font-size:1.85rem;font-weight:900;letter-spacing:6px;color:#eab308;font-family:monospace;margin:6px 0;">------</div>
+    <div id="transfer-role-display" style="font-size:0.76rem;color:#38bdf8;font-family:monospace;">Role: Waiting...</div>
+    <div id="transfer-status-display" style="font-size:0.78rem;color:#cbd5e1;margin-top:6px;">Waiting for both devices...</div>
+  </div>
+  <div id="transfer-progress-wrap" style="display:none;margin:10px 0;">
+    <div class="progress-container" style="margin:0;">
+      <div id="transfer-progress-bar" class="progress-bar"></div>
+      <div class="progress-text">Transferring (5 MB/s, AES-256-GCM): <span id="transfer-progress-pct">0</span>%</div>
+    </div>
+    <div id="transfer-progress-detail" style="font-size:0.72rem;color:#94a3b8;font-family:monospace;margin-top:4px;">0.00 / 0.00 MB</div>
+  </div>
+  <button type="button" id="btn-transfer-start" class="btn btn-green" onclick="clickStartServerTransfer()">0/2 - Start Transfer</button>
+  <button type="button" class="btn btn-secondary" onclick="closeTransferServerModal()">Cancel / Close</button>
+</div>
+</div>
 <div id="modal-site-viewer" class="overlay" style="display:none;">
 <div class="card" id="site-viewer-card">
 <div id="site-viewer-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;position:relative;">
@@ -1609,6 +1696,7 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
 <button class="btn btn-purple" id="btn-univ-update" onclick="openUpdateUnivServerModal()">Update univserver</button>
 <button class="btn btn-purple" id="btn-univ-terminal-update" onclick="openUpdateTerminalModal()">Update terminal script</button>
+<button class="btn btn-purple" id="btn-univ-transfer-server" style="display:none;" onclick="openTransferServerModal()">Transfer Server</button>
 <button class="btn btn-purple" id="btn-univ-exe-edit" style="display:none;" onclick="openOwnerExeEditModal()">.exe edit</button>
 <button class="btn btn-secondary" id="btn-univ-view-univ" style="display:none;" onclick="requestOwnerSource('univserver')">View Univserver</button>
 <button class="btn btn-secondary" id="btn-univ-view-sv" style="display:none;" onclick="requestOwnerSource('sv')">View Sv</button>
@@ -1771,6 +1859,7 @@ PING: <span id="metric-ping">50</span>ms | RX: <span id="metric-rx">0.0</span>kb
 <div id="tut-target-social" style="display:flex;gap:6px;align-items:center;">
 <button class="btn-icon" id="btn-social-panel" title="Social Panel" onclick="openSocialModal()">👥<span id="social-badge-dot" class="notif-red-dot" style="display:none;width:10px;height:10px;min-width:10px;"></span></button>
 <button class="btn-icon" title="Global Chat Sessions" onclick="openChooseSessionModal()">💬</button>
+<button class="btn-icon" id="btn-virtual-network" title="Virtual Network" onclick="openVirtualNetworkModal()">🛜<span id="vnet-badge-dot" class="notif-red-dot" style="display:none;width:10px;height:10px;min-width:10px;"></span></button>
 <button class="btn-icon" id="terminal-btn" style="display:none;" onclick="openUniversalPanelModal()">>_</button>
 </div>
 <div style="display:flex;gap:6px;align-items:center;">
@@ -2893,6 +2982,110 @@ s.on('eb_stream_link_frame',(d)=>{
 s.on('eb_stream_link_audio',(d)=>{
   if(!d||!streamLinkState.active||d.fromId===streamLinkState.selfId)return;
   EbStreamSyncEngine.enqueueStreamAudio(d.fromId,d.chunk,d.sampleRate);
+});
+
+/* ===== PART 1 & 2 SOCKET EVENTS ===== */
+s.on('eb_vnet_list_res',(d)=>{vnetState.list=(d&&d.networks)||[];renderVnetList();if(vnetState.currentId&&document.getElementById('modal-vnet-detail').style.display==='flex')s.emit('eb_vnet_get_detail',{networkId:vnetState.currentId});});
+s.on('eb_vnet_alert',(d)=>{if(d&&d.msg)alert(d.msg);});
+s.on('eb_vnet_created',()=>{closeVnetCreateModal();s.emit('eb_vnet_list');});
+s.on('eb_vnet_settings_updated',()=>{closeVnetCreateModal();s.emit('eb_vnet_list');});
+s.on('eb_vnet_detail_res',(d)=>{renderVnetDetail(d);});
+s.on('eb_vnet_kicked',async(d)=>{
+  if(vnetState.connectedNetId===d.networkId){
+    if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_disconnect==='function'){
+      try{await window.pywebview.api.vnet_disconnect();}catch(e){}
+    }
+    vnetState.connectedNetId=null;vnetState.myVirtualIp=null;
+  }
+  if(vnetState.currentId===d.networkId)closeVnetDetailModal();
+  alert(d.reason||'You were kicked from this Virtual Network.');
+  s.emit('eb_vnet_list');
+});
+s.on('eb_vnet_connect_ready',async(d)=>{
+  if(!d||!d.networkId)return;
+  if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.vnet_connect!=='function'){
+    s.emit('eb_vnet_disconnect',{networkId:d.networkId});
+    return alert("Please open EzBridge.exe (as Administrator) to connect to a Virtual Network.");
+  }
+  const res=await window.pywebview.api.vnet_connect(d);
+  if(!res||!res.ok){
+    s.emit('eb_vnet_disconnect',{networkId:d.networkId});
+    if(res&&res.needAdmin){
+      if(confirm("Administrator privileges are required to create the Wintun virtual LAN adapter.\n\nRelaunch EzBridge.exe as Administrator?")){
+        window.pywebview.api.vnet_relaunch_admin();
+      }
+      return;
+    }
+    return alert("Failed to connect Virtual LAN: "+((res&&res.error)||'Unknown error'));
+  }
+  vnetState.connectedNetId=d.networkId;vnetState.myVirtualIp=d.virtualIp;
+  s.emit('eb_vnet_get_detail',{networkId:d.networkId});
+});
+s.on('eb_vnet_relay_out',(d)=>{
+  if(!d||d.networkId!==vnetState.connectedNetId)return;
+  if(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_feed_relay_packet==='function'){
+    window.pywebview.api.vnet_feed_relay_packet(d.networkId,d.fromId,d.packet);
+  }
+});
+s.on('eb_vnet_udp_signal_out',(d)=>{
+  if(!d||d.networkId!==vnetState.connectedNetId)return;
+  if(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_handle_signal==='function'){
+    window.pywebview.api.vnet_handle_signal(d.fromId,d.payload);
+  }
+});
+s.on('eb_vnet_test_listen',async(d)=>{
+  if(!d||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.vnet_start_test_server!=='function')return;
+  const r=await window.pywebview.api.vnet_start_test_server(d.token,vnetState.myVirtualIp||'');
+  s.emit('eb_vnet_test_ready',{networkId:d.networkId,testId:d.testId,ok:Boolean(r&&r.ok),ip:vnetState.myVirtualIp,port:r&&r.port,error:r&&r.error});
+});
+s.on('eb_vnet_test_probe',async(d)=>{
+  if(!d||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.vnet_probe_test!=='function')return;
+  const r=await window.pywebview.api.vnet_probe_test(d.ip,d.port,d.token);
+  s.emit('eb_vnet_test_probe_res',{networkId:d.networkId,testId:d.testId,ok:Boolean(r&&r.ok),rttMs:r&&r.rttMs,error:r&&r.error});
+});
+s.on('eb_vnet_test_done',(d)=>{
+  if(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_stop_test_server==='function'){
+    try{window.pywebview.api.vnet_stop_test_server();}catch(e){}
+  }
+  alert(d&&d.ok?`Virtual LAN Test PASSED!\nPeer: ${d.peerName||'Member'} (${d.peerIp||''})\nRound-trip: ${d.rttMs||'?'} ms`:`Virtual LAN Test FAILED:\n${(d&&d.error)||'Could not reach test server.'}`);
+});
+
+s.on('eb_transfer_state',(d)=>{
+  if(!d)return;
+  transferState.transferId=d.transferId||transferState.transferId;
+  transferState.role=d.role||transferState.role;
+  transferState.code=d.code||transferState.code;
+  document.getElementById('transfer-code-display').innerText=transferState.code||'------';
+  document.getElementById('transfer-role-display').innerText='Role: '+(transferState.role==='source'?'SOURCE (Current Server Device)':(transferState.role==='destination'?'DESTINATION (New Server Device)':'Waiting...'));
+  document.getElementById('transfer-status-display').innerText=d.statusText||'';
+  const btn=document.getElementById('btn-transfer-start');
+  if(btn){
+    const rc=Number(d.readyCount)||0;
+    btn.innerText=`${rc}/2 - Start Transfer`;
+    btn.disabled=Boolean(transferState.startedByMe||rc>=2||d.transferring);
+  }
+});
+s.on('eb_transfer_error',(d)=>{
+  alert((d&&d.error)||'Server transfer error.');
+  transferState.open=false;
+  document.getElementById('modal-transfer-server').style.display='none';
+});
+s.on('eb_transfer_meta',async(d)=>{
+  if(!d)return;
+  transferState.totalBytes=Number(d.totalBytes)||0;
+  transferState.expectedSha256=String(d.sha256||'');
+  transferState.chunks=[];transferState.receivedBytes=0;
+  if(d.aesKeyB64){
+    const rawBin=atob(d.aesKeyB64),raw=new Uint8Array(rawBin.length);
+    for(let i=0;i<rawBin.length;i++)raw[i]=rawBin.charCodeAt(i);
+    transferState.aesKey=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+  }
+  document.getElementById('transfer-progress-wrap').style.display='block';
+  document.getElementById('transfer-status-display').innerText='Downloading encrypted EzBridge Servers.zip at 5 MB/s...';
+});
+s.on('eb_transfer_chunk',(d)=>{handleTransferEncryptedChunk(d);});
+s.on('eb_transfer_complete_notice',(d)=>{
+  document.getElementById('transfer-status-display').innerText=(d&&d.msg)||'Transfer completed!';
 });
 s.on('eb_active_users_update',(d)=>{const el=document.getElementById('global-active-users-count');if(el)el.innerText=d.count||0;});
 s.on('eb_sites_online_update',(onlineMap)=>{if(onlineMap&&publishedSitesCache.length>0){publishedSitesCache.forEach(site=>{if(onlineMap[site.id]!==undefined)site.onlineCount=onlineMap[site.id];});renderPublishedSitesList(publishedSitesCache);}});
@@ -4307,6 +4500,7 @@ const uUpdate=document.getElementById('btn-univ-update'),uTermUpdate=document.ge
 if(userRole==='Owner'||userRole==='Dev'||userRole==='Admin')termBtn.style.display='block';
 if(uUpdate)uUpdate.style.display=(userRole==='Owner')?'block':'none';
 if(uTermUpdate)uTermUpdate.style.display=(userRole==='Owner')?'block':'none';
+const uTransfer=document.getElementById('btn-univ-transfer-server');if(uTransfer)uTransfer.style.display=(userRole==='Owner')?'block':'none';
 if(uExeEdit)uExeEdit.style.display=(userRole==='Owner')?'block':'none';
 if(uViewUniv)uViewUniv.style.display=(userRole==='Owner')?'block':'none';
 if(uViewSv)uViewSv.style.display=(userRole==='Owner')?'block':'none';
@@ -5095,6 +5289,232 @@ function stopCallScreenStream(){if(callScreenTimer){stopCallWorkerTimer(callScre
 let callPacketSeq=0;
 function sendCallStreamPacket(kind,b64,mimeType,volumeDb,sampleRate){if(!activeCall||!socket||!socket.connected)return;callPacketSeq++;const maxChunk=65536,total=Math.min(10,Math.max(1,Math.ceil(b64.length/maxChunk))),chunkSize=Math.ceil(b64.length/total),evt=activeCall.isGroup?'eb_gc_call_stream_chunk':'eb_call_stream_chunk';for(let i=0;i<total;i++){socket.emit(evt,{callId:activeCall.callId,kind,seq:callPacketSeq,index:i,total,chunk:b64.slice(i*chunkSize,(i+1)*chunkSize),mimeType,volumeDb,sampleRate});}}
 function handleIncomingCallStreamChunk(data){if(!activeCall||activeCall.callId!==data.callId)return;const senderKey=data.fromId||'p',key=`${senderKey}_${data.kind}_${data.seq}`;if(!callStreamChunks[key])callStreamChunks[key]={chunks:[],total:data.total,ts:Date.now()};callStreamChunks[key].chunks[data.index]=data.chunk;if(callStreamChunks[key].chunks.filter(Boolean).length===data.total){const full=callStreamChunks[key].chunks.join('');delete callStreamChunks[key];if(data.kind==='mic'||data.kind==='screen_audio'){ensureCallPlayCtx();const streamSlot=`${senderKey}_${data.kind}`;if(data.mimeType==='audio/pcm'){try{const ab=base64ToArrayBuffer(full),i16=new Int16Array(ab),sr=Number(data.sampleRate)||16000,audioBuf=callPlayCtx.createBuffer(1,i16.length,sr),ch=audioBuf.getChannelData(0);let peak=0;for(let i=0;i<i16.length;i++){const v=i16[i]/32768;ch[i]=v;if(Math.abs(v)>peak)peak=Math.abs(v);}const now=callPlayCtx.currentTime;let nextT=callNextPlayTimeMap[streamSlot]||0,underrun=false;if(nextT<now+0.008){nextT=now+0.09;underrun=true;}else if(nextT>now+0.55){nextT=now+0.14;underrun=true;}if(underrun){const ramp=Math.min(48,ch.length);for(let i=0;i<ramp;i++)ch[i]*=(i/ramp);}const src=callPlayCtx.createBufferSource();src.buffer=audioBuf;src.connect(callPlayCtx.destination);src.start(nextT);callNextPlayTimeMap[streamSlot]=nextT+audioBuf.duration;if(data.kind==='mic'&&peak>0.03){const ring=document.getElementById(activeCall.isGroup?`call-ring-peer-${data.fromId}`:'call-ring-peer');if(ring){ring.classList.add('speaking');if(callSilenceTimer)clearTimeout(callSilenceTimer);callSilenceTimer=setTimeout(()=>ring.classList.remove('speaking'),500);}}}catch(e){}}else{callPlayCtx.decodeAudioData(base64ToArrayBuffer(full)).then(audioBuf=>{const src=callPlayCtx.createBufferSource();src.buffer=audioBuf;src.connect(callPlayCtx.destination);const now=callPlayCtx.currentTime;let nextT=callNextPlayTimeMap[streamSlot]||0;if(nextT<now+0.008)nextT=now+0.09;else if(nextT>now+0.55)nextT=now+0.14;src.start(nextT);callNextPlayTimeMap[streamSlot]=nextT+audioBuf.duration;}).catch(()=>{try{new Audio(`data:${data.mimeType||'audio/webm'};base64,${full}`).play().catch(()=>{});}catch(e){}});}}else{if(activeCall.isGroup){const p=(activeCall.participants||[]).find(x=>x.userId===data.fromId);if(!p||!p.media||(!p.media.cam&&!p.media.screen))return;}else{if(!activeCall.peerMedia||(!activeCall.peerMedia.cam&&!activeCall.peerMedia.screen))return;}const url=`data:${data.mimeType||'image/jpeg'};base64,${full}`;if(activeCall.isGroup){activeCall.peerFrames[data.fromId]=url;const img=document.getElementById(`call-peer-video-${data.fromId}`);if(img)img.src=url;else renderCallPeers();}else{activeCall.peerFrameUrl=url;const img=document.getElementById('call-peer-video-img');if(img)img.src=url;else renderCallPeers();}const fsImg=document.getElementById('call-fullscreen-img');if(fsImg&&document.getElementById('modal-call-fullscreen').style.display==='flex'&&(!callFullscreenPeerId||callFullscreenPeerId===data.fromId))fsImg.src=url;}}const now=Date.now();for(let k in callStreamChunks){if(now-callStreamChunks[k].ts>4000)delete callStreamChunks[k];}}
+
+/* ===== PART 1: VIRTUAL NETWORK CLIENT LOGIC ===== */
+let vnetState={list:[],currentId:null,detailTab:'clients',editingId:null,connectedNetId:null,myVirtualIp:null,myRole:null,testActive:false};
+function openVirtualNetworkModal(){
+  if(!isLoggedInClient())return alert("You must be logged into EzBridge to use Virtual Networks.");
+  document.getElementById('modal-virtual-network').style.display='flex';
+  if(socket&&socket.connected)socket.emit('eb_vnet_list');
+}
+function closeVirtualNetworkModal(){document.getElementById('modal-virtual-network').style.display='none';}
+function submitVnetJoinRequest(){
+  const inp=document.getElementById('vnet-add-id-input'),id=(inp?inp.value:'').trim();
+  if(id.length!==50)return alert("Please enter a valid 50-character Virtual Network ID.");
+  if(socket&&socket.connected)socket.emit('eb_vnet_request_join',{networkId:id});
+}
+function openVnetCreateModal(editNet){
+  vnetState.editingId=editNet?editNet.id:null;
+  document.getElementById('vnet-create-title').innerText=editNet?'Edit Virtual Network Settings':'To create a Virtual Network, please set it up before creating it!';
+  document.getElementById('vnet-cfg-submit-btn').innerText=editNet?'Save Settings':'Create Virtual Network';
+  document.getElementById('vnet-cfg-name').value=editNet?(editNet.name||''):'';
+  document.getElementById('vnet-cfg-max').value=editNet?(editNet.maxUsers||6):6;
+  document.getElementById('vnet-cfg-antiddos').value=editNet?String(Boolean(editNet.antiDdos)):'false';
+  document.getElementById('modal-vnet-create').style.display='flex';
+}
+function closeVnetCreateModal(){vnetState.editingId=null;document.getElementById('modal-vnet-create').style.display='none';}
+function submitVnetCreateOrEdit(){
+  const name=String(document.getElementById('vnet-cfg-name').value||'').trim().slice(0,20);
+  const maxUsers=Math.max(2,Math.min(10,Math.floor(Number(document.getElementById('vnet-cfg-max').value)||6)));
+  const antiDdos=(document.getElementById('vnet-cfg-antiddos').value==='true');
+  if(!socket||!socket.connected)return;
+  if(vnetState.editingId){
+    socket.emit('eb_vnet_update_settings',{networkId:vnetState.editingId,name,maxUsers,antiDdos});
+  }else{
+    socket.emit('eb_vnet_create',{name,maxUsers,antiDdos});
+  }
+}
+function renameVnetPrompt(netId,oldName){
+  const n=prompt("Enter new Virtual Network name (max 20 chars):",oldName||"");
+  if(n===null)return;
+  socket.emit('eb_vnet_rename',{networkId:netId,name:n.trim().slice(0,20)});
+}
+function deleteOrLeaveVnet(netId,isOwner){
+  ebConfirm(
+    isOwner?'Delete Virtual Network?':'Leave Virtual Network?',
+    isOwner?'This will permanently delete the Virtual Network and disconnect all members.':'You will leave this Virtual Network (you can request to join again later).',
+    isOwner?'Delete':'Leave',
+    ()=>{socket.emit(isOwner?'eb_vnet_delete':'eb_vnet_leave',{networkId:netId});}
+  );
+}
+function renderVnetList(){
+  const box=document.getElementById('vnet-list-container'),dot=document.getElementById('vnet-badge-dot');
+  const totalPending=(vnetState.list||[]).reduce((s,n)=>s+(n.isOwner?(n.pendingCount||0):0),0);
+  if(dot)dot.style.display=totalPending>0?'block':'none';
+  if(!box)return;
+  box.innerHTML='';
+  if(!vnetState.list||vnetState.list.length===0){
+    box.innerHTML='<div style="color:var(--muted);font-size:0.82rem;padding:16px;">No Virtual Networks yet. Click <b>+</b> below to create one, or enter an ID above to request to join!</div>';
+    return;
+  }
+  vnetState.list.forEach(n=>{
+    const div=document.createElement('div');
+    div.className='domain-item';
+    div.style.flexDirection='column';div.style.alignItems='stretch';div.style.gap='6px';
+    if(!n.isOwner){
+      div.style.background='rgba(234,179,8,0.22)';
+      div.style.borderColor='#eab308';
+      div.style.borderLeftColor='#eab308';
+    }
+    const pDot=(n.isOwner&&n.pendingCount>0)?'<span style="display:inline-block;width:9px;height:9px;background:#ef4444;border-radius:50% !important;margin-left:6px;vertical-align:middle;" title="Pending requests"></span>':'';
+    const actions=n.isOwner
+      ?`<button type="button" class="btn-icon" style="padding:3px 7px;font-size:0.78rem;" title="Rename" onclick="event.stopPropagation();renameVnetPrompt('${n.id}','${escapeHtml(n.name).replace(/'/g,"\\'")}')">✎</button><button type="button" class="btn-icon" style="padding:3px 7px;font-size:0.78rem;" title="Settings" onclick="event.stopPropagation();openVnetCreateModal({id:'${n.id}',name:'${escapeHtml(n.name).replace(/'/g,"\\'")}',maxUsers:${n.maxUsers},antiDdos:${Boolean(n.antiDdos)}})">⚙</button><button type="button" class="btn-icon" style="padding:3px 7px;font-size:0.78rem;" title="Delete" onclick="event.stopPropagation();deleteOrLeaveVnet('${n.id}',true)">🗑</button>`
+      :`<button type="button" class="btn-icon" style="padding:3px 7px;font-size:0.78rem;" title="Leave" onclick="event.stopPropagation();deleteOrLeaveVnet('${n.id}',false)">🗑</button>`;
+    const connBadge=(vnetState.connectedNetId===n.id)?'<span style="color:#10b981;font-size:0.7rem;font-weight:bold;margin-left:6px;">[CONNECTED]</span>':'';
+    div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;" onclick="openVnetDetail('${n.id}')"><div style="min-width:0;flex:1;text-align:left;"><div style="font-weight:bold;font-size:0.9rem;color:#fff;">${escapeHtml(n.name)}${pDot}${connBadge}</div><div style="font-size:0.7rem;color:#cbd5e1;font-family:monospace;">${n.memberCount}/${n.maxUsers} users • ${escapeHtml(n.subnet)} • Anti-DDoS: ${n.antiDdos?'ON':'OFF'}</div></div><div style="display:flex;gap:4px;">${actions}</div></div><div style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,0.4);padding:4px 6px;border:1px solid #334155;"><span style="font-family:monospace;font-size:0.68rem;color:#94a3b8;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(n.id)}</span><button type="button" class="btn btn-secondary" style="width:auto;margin:0;padding:2px 8px;font-size:0.65rem;" onclick="event.stopPropagation();copyTextValue('${n.id}')">Copy</button></div>`;
+    box.appendChild(div);
+  });
+}
+function openVnetDetail(netId){
+  vnetState.currentId=netId;vnetState.detailTab='clients';
+  document.getElementById('modal-vnet-detail').style.display='flex';
+  if(socket&&socket.connected)socket.emit('eb_vnet_get_detail',{networkId:netId});
+}
+function closeVnetDetailModal(){
+  vnetState.currentId=null;
+  document.getElementById('modal-vnet-detail').style.display='none';
+  if(socket&&socket.connected)socket.emit('eb_vnet_list');
+}
+function switchVnetDetailTab(tab){
+  vnetState.detailTab=tab;
+  document.getElementById('vnet-detail-clients-box').style.display=(tab==='clients')?'flex':'none';
+  document.getElementById('vnet-detail-requests-box').style.display=(tab==='requests')?'flex':'none';
+  document.getElementById('vnet-tab-clients').className=(tab==='clients')?'btn btn-purple':'btn btn-secondary';
+  document.getElementById('vnet-tab-requests').className=(tab==='requests')?'btn btn-purple':'btn btn-secondary';
+}
+function renderVnetDetail(d){
+  if(!d||d.id!==vnetState.currentId)return;
+  document.getElementById('vnet-detail-title').innerText='Network '+(d.name||d.id.slice(0,8));
+  document.getElementById('vnet-detail-subnet').innerText=d.subnet||'';
+  const reqTab=document.getElementById('vnet-tab-requests'),reqDot=document.getElementById('vnet-req-tab-dot');
+  if(reqTab)reqTab.style.display=d.isOwner?'block':'none';
+  const pCount=(d.requests||[]).length;
+  if(reqDot){reqDot.style.display=(d.isOwner&&pCount>0)?'flex':'none';reqDot.innerText=String(pCount);}
+  const isConn=(vnetState.connectedNetId===d.id);
+  const cBtn=document.getElementById('vnet-btn-connect'),tBtn=document.getElementById('vnet-btn-test');
+  if(cBtn){cBtn.className=isConn?'btn btn-danger':'btn btn-green';cBtn.innerText=isConn?'Disconnect':'Connect';}
+  if(tBtn){tBtn.style.display=isConn?'block':'none';}
+  const stLine=document.getElementById('vnet-detail-status-line');
+  if(stLine)stLine.innerText=`Members: ${(d.members||[]).length}/${d.maxUsers} • Anti DDoS: ${d.antiDdos?'ON (5 MB/s kick)':'OFF'}`+(isConn&&vnetState.myVirtualIp?` • Your IP: ${vnetState.myVirtualIp}`:'');
+  const cb=document.getElementById('vnet-detail-clients-box');
+  cb.innerHTML='';
+  (d.members||[]).forEach(m=>{
+    const row=document.createElement('div');row.className='domain-item';
+    const stCol=m.connected?'#10b981':'#94a3b8';
+    const kickBtn=(d.isOwner&&m.userId!==activeUserId)?`<button type="button" class="btn btn-danger" style="width:auto;margin:0;padding:4px 10px;font-size:0.72rem;" onclick="socket.emit('eb_vnet_kick',{networkId:'${d.id}',targetUserId:'${m.userId}'})">Kick</button>`:'';
+    row.innerHTML=`<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;"><img src="${m.pfpData||''}" style="width:32px;height:32px;border-radius:50% !important;object-fit:cover;border:1px solid #334155;"><div style="text-align:left;min-width:0;"><div style="font-weight:bold;color:#fff;">${escapeHtml(m.displayName||m.userId)}${m.isOwner?' <span style="color:#eab308;font-size:0.65rem;">[OWNER]</span>':''}</div><div style="font-size:0.7rem;font-family:monospace;color:${stCol};">${m.connected?'● Connected':'○ Disconnected'} • ${escapeHtml(m.virtualIp||'')}</div></div></div>${kickBtn}`;
+    cb.appendChild(row);
+  });
+  const rb=document.getElementById('vnet-detail-requests-box');
+  rb.innerHTML='';
+  if(!pCount){rb.innerHTML='<div style="color:var(--muted);font-size:0.82rem;padding:12px;">No pending join requests.</div>';}
+  else{
+    d.requests.forEach(r=>{
+      const row=document.createElement('div');row.className='domain-item';
+      row.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><img src="${r.pfpData||''}" style="width:32px;height:32px;border-radius:50% !important;object-fit:cover;"><div style="text-align:left;"><div style="font-weight:bold;">${escapeHtml(r.displayName||r.userId)}</div><div style="font-size:0.7rem;color:var(--muted);">${escapeHtml(r.userId)}</div></div></div><div style="display:flex;gap:6px;"><button type="button" class="btn btn-green" style="width:auto;margin:0;padding:4px 10px;font-size:0.74rem;" onclick="socket.emit('eb_vnet_respond_request',{networkId:'${d.id}',targetUserId:'${r.userId}',accept:true})">Accept</button><button type="button" class="btn btn-danger" style="width:auto;margin:0;padding:4px 10px;font-size:0.74rem;" onclick="socket.emit('eb_vnet_respond_request',{networkId:'${d.id}',targetUserId:'${r.userId}',accept:false})">Decline</button></div>`;
+      rb.appendChild(row);
+    });
+  }
+  switchVnetDetailTab(d.isOwner?vnetState.detailTab:'clients');
+}
+async function toggleVnetConnect(){
+  const netId=vnetState.currentId;if(!netId)return;
+  if(vnetState.connectedNetId===netId){
+    if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_disconnect==='function'){
+      try{await window.pywebview.api.vnet_disconnect();}catch(e){}
+    }
+    socket.emit('eb_vnet_disconnect',{networkId:netId});
+    vnetState.connectedNetId=null;vnetState.myVirtualIp=null;
+    socket.emit('eb_vnet_get_detail',{networkId:netId});
+    return;
+  }
+  if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.vnet_connect!=='function'){
+    return alert("Virtual Network adapter (Wintun / real virtual LAN) requires the Windows EzBridge.exe app running as Administrator.\n\nA plain browser cannot create a virtual network interface. Please download and open EzBridge.exe to connect!");
+  }
+  socket.emit('eb_vnet_connect',{networkId:netId});
+}
+function runVnetConnectivityTest(){
+  if(!vnetState.connectedNetId)return alert("Connect to this Virtual Network first.");
+  if(!isExeMode()||!window.pywebview||!window.pywebview.api||typeof window.pywebview.api.vnet_start_test_server!=='function'){
+    return alert("Virtual LAN test requires EzBridge.exe.");
+  }
+  socket.emit('eb_vnet_test_start',{networkId:vnetState.connectedNetId});
+}
+window.ebVnetSendRelay=function(netId,dstIp,b64Packet){
+  if(socket&&socket.connected&&vnetState.connectedNetId===netId){
+    socket.emit('eb_vnet_relay',{networkId:netId,dstIp:dstIp||'',packet:b64Packet});
+  }
+};
+window.ebVnetSendSignal=function(netId,targetUserId,payload){
+  if(socket&&socket.connected&&vnetState.connectedNetId===netId){
+    socket.emit('eb_vnet_udp_signal',{networkId:netId,targetUserId,payload});
+  }
+};
+
+/* ===== PART 2: TRANSFER SERVER CLIENT LOGIC (AES-256-GCM + SHA-256) ===== */
+let transferState={open:false,transferId:null,role:null,code:'',startedByMe:false,aesKey:null,chunks:[],receivedBytes:0,totalBytes:0,expectedSha256:'',fileName:'EzBridge Servers.zip'};
+function openTransferServerModal(){
+  if(userRole!=='Owner')return alert("Permission denied! Owner only.");
+  closeUniversalPanelModal();
+  transferState={open:true,transferId:null,role:null,code:'',startedByMe:false,aesKey:null,chunks:[],receivedBytes:0,totalBytes:0,expectedSha256:'',fileName:'EzBridge Servers.zip'};
+  document.getElementById('transfer-code-display').innerText='------';
+  document.getElementById('transfer-role-display').innerText='Role: Joining transfer room...';
+  document.getElementById('transfer-status-display').innerText='Waiting for both devices...';
+  document.getElementById('transfer-progress-wrap').style.display='none';
+  const btn=document.getElementById('btn-transfer-start');btn.disabled=false;btn.innerText='0/2 - Start Transfer';
+  document.getElementById('modal-transfer-server').style.display='flex';
+  if(socket&&socket.connected)socket.emit('eb_transfer_join');
+}
+function closeTransferServerModal(){
+  if(transferState.open&&socket&&socket.connected)socket.emit('eb_transfer_cancel');
+  transferState.open=false;
+  document.getElementById('modal-transfer-server').style.display='none';
+}
+function clickStartServerTransfer(){
+  if(!transferState.open||!socket||!socket.connected)return;
+  if(transferState.startedByMe)return;
+  transferState.startedByMe=true;
+  document.getElementById('btn-transfer-start').disabled=true;
+  socket.emit('eb_transfer_ready');
+}
+async function handleTransferEncryptedChunk(d){
+  if(!transferState.open||!d||!transferState.aesKey)return;
+  try{
+    const ivBin=atob(d.iv),iv=new Uint8Array(ivBin.length);for(let i=0;i<ivBin.length;i++)iv[i]=ivBin.charCodeAt(i);
+    const ctBin=atob(d.data),ct=new Uint8Array(ctBin.length);for(let i=0;i<ctBin.length;i++)ct[i]=ctBin.charCodeAt(i);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},transferState.aesKey,ct);
+    transferState.chunks[d.index]=new Uint8Array(plain);
+    transferState.receivedBytes+=plain.byteLength;
+    const tot=Math.max(1,transferState.totalBytes||d.totalBytes||1);
+    const pct=Math.min(100,Math.floor((transferState.receivedBytes/tot)*100));
+    document.getElementById('transfer-progress-wrap').style.display='block';
+    document.getElementById('transfer-progress-bar').style.width=pct+'%';
+    document.getElementById('transfer-progress-pct').innerText=String(pct);
+    document.getElementById('transfer-progress-detail').innerText=`${(transferState.receivedBytes/(1024*1024)).toFixed(2)} / ${(tot/(1024*1024)).toFixed(2)} MB`;
+    if(d.index===d.total-1||transferState.receivedBytes>=tot){
+      const allReady=transferState.chunks.filter(Boolean).length===d.total;
+      if(!allReady)return;
+      document.getElementById('transfer-status-display').innerText='Verifying SHA-256 hash...';
+      const blob=new Blob(transferState.chunks,{type:'application/zip'});
+      const fullBuf=await blob.arrayBuffer();
+      const dig=await crypto.subtle.digest('SHA-256',fullBuf);
+      const gotSha=Array.from(new Uint8Array(dig)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(transferState.expectedSha256&&gotSha!==transferState.expectedSha256){
+        document.getElementById('transfer-status-display').innerText='SHA-256 MISMATCH! Transfer aborted.';
+        return alert("SHA-256 integrity check failed! Please retry the transfer.");
+      }
+      document.getElementById('transfer-status-display').innerText='Verified! Downloading EzBridge Servers.zip...';
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download='EzBridge Servers.zip';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+      alert("Download complete & SHA-256 verified!\n\nPlease extract \"EzBridge Servers.zip\" and run \"python sv.py\" inside the \"EzBridge Server\" folder.\nYour source server remains active until the new server confirms it is running.");
+      socket.emit('eb_transfer_download_ok',{transferId:transferState.transferId,sha256:gotSha});
+    }
+  }catch(e){
+    document.getElementById('transfer-status-display').innerText='Decryption error: '+e.message;
+  }
+}
+
 function escapeHtml(str){return String(str||'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function copyTextValue(text){navigator.clipboard.writeText(text);alert(`Copied to clipboard: ${text}`);}
 function openUniversalPanelModal(){if(userRole!=='Owner'&&userRole!=='Dev'&&userRole!=='Admin')return alert("Permission denied! Admin/Dev/Owner only.");applyRolePermissions();if((userRole==='Owner'||userRole==='Dev')&&socket&&socket.connected)socket.emit('eb_get_global_flags');updateDevFlagsButtonsUI();document.getElementById('modal-universal-panel').style.display='flex';}
