@@ -4532,7 +4532,7 @@ function deletePublishedSite(siteId){if(confirm(`Delete site ${siteId} permanent
 function deleteOwnSiteConfirm(){ebConfirm('Delete Your Site?','Are you sure you want to permanently delete your published site? This action cannot be undone.','Delete Site',()=>{if(socket&&socket.connected)socket.emit('eb_delete_own_site');});}
 function accessSite(siteId){if(siteSearchDebounce)clearTimeout(siteSearchDebounce);siteEnterCancelled=false;siteEnterStartTs=Date.now();document.getElementById('modal-see-publish').style.display='none';document.getElementById('modal-check-reports').style.display='none';if(window.location.hash!==`#/site/${siteId}/`)window.location.hash=`#/site/${siteId}/`;document.getElementById('overlay-site-loading').style.display='flex';document.getElementById('site-enter-progress-bar').style.width='0%';document.getElementById('site-enter-progress-val').innerText='0';const nInfo=document.getElementById('site-enter-nerd-info');if(nInfo)nInfo.innerText=`Connecting to Site ID ${siteId}... | Status: Handshake`;let simPct=0;if(siteEnterSimTimer)clearInterval(siteEnterSimTimer);siteEnterSimTimer=setInterval(()=>{if(siteEnterCancelled){clearInterval(siteEnterSimTimer);siteEnterSimTimer=null;return;}if(simPct<85){simPct+=15;document.getElementById('site-enter-progress-bar').style.width=`${simPct}%`;document.getElementById('site-enter-progress-val').innerText=`${simPct}`;}else clearInterval(siteEnterSimTimer);},80);socket.emit('eb_visit_site',{siteId});}
 function cancelSiteEnter(){siteEnterCancelled=true;if(siteEnterSimTimer){clearInterval(siteEnterSimTimer);siteEnterSimTimer=null;}document.getElementById('overlay-site-loading').style.display='none';if(window.location.hash.includes('site/')){history.replaceState(null,'',isGuestMode?'#/sites/':'#/sites/');}openSeeAndPublishModal();}
-function renderSiteFrame(site){if(siteEnterCancelled)return;currentActiveSiteId=site.id;currentActiveSiteTitle=site.title||site.id;siteEnterOpenedAt=Date.now();document.getElementById('site-viewer-title').innerText=`${site.title} (${site.id})`;const backBtn=document.getElementById('site-viewer-back-btn');if(backBtn)backBtn.innerText=isGuestMode?"Return to Menu":"Back to EzBridge";const menu=document.getElementById('site-viewer-gear-menu');if(menu)menu.style.display='none';applySiteViewerMaxUI(Boolean(document.fullscreenElement||document.webkitFullscreenElement));updateSiteViewerGearRatings((site.ratedUsers&&site.ratedUsers[activeUserId])?site.ratedUsers[activeUserId]:null);const container=document.getElementById('site-viewer-frame-container');container.innerHTML="";const iframe=document.createElement('iframe');iframe.className='site-frame';iframe.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-pointer-lock');iframe.setAttribute('allow','autoplay; geolocation');container.appendChild(iframe);const doc=iframe.contentWindow.document;doc.open();doc.write(site.htmlScript);doc.close();try{const iw=iframe.contentWindow;iw.open=function(){return null;};const blockFs=()=>Promise.reject(new Error("Fullscreen disabled by EzBridge"));if(iw.Element&&iw.Element.prototype){iw.Element.prototype.requestFullscreen=blockFs;iw.Element.prototype.webkitRequestFullscreen=blockFs;iw.Element.prototype.mozRequestFullScreen=blockFs;iw.Element.prototype.msRequestFullscreen=blockFs;}if(iw.Document&&iw.Document.prototype){iw.Document.prototype.exitFullscreen=blockFs;iw.Document.prototype.webkitExitFullscreen=blockFs;}if(iw.navigator&&iw.navigator.mediaDevices&&isExeMode()){const md=iw.navigator.mediaDevices;if(md.getUserMedia){const origGum=md.getUserMedia.bind(md);md.getUserMedia=async(c)=>{const ok=await requestExePermission(`${currentActiveSiteTitle} requests Camera/Microphone access`);if(!ok)throw new DOMException('Permission denied','NotAllowedError');return origGum(c);};}if(md.getDisplayMedia){const origGdm=md.getDisplayMedia.bind(md);md.getDisplayMedia=async(c)=>{const ok=await requestExePermission(`${currentActiveSiteTitle} requests Screen Share access`);if(!ok)throw new DOMException('Permission denied','NotAllowedError');return origGdm(c);};}}iw.addEventListener('keydown',(ev)=>{if(ev.key==='F11'){ev.preventDefault();toggleSiteViewerFullscreen();}},true);doc.addEventListener('click',function(ev){const a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(a){const href=(a.getAttribute('href')||'').trim();if(href&&!href.startsWith('#'))ev.preventDefault();}},true);}catch(e){}document.getElementById('modal-site-viewer').style.display='flex';updateDiscordPresence();if(discordPresenceTimer)clearInterval(discordPresenceTimer);discordPresenceTimer=setInterval(()=>{if(currentActiveSiteId)updateDiscordPresence();else{clearInterval(discordPresenceTimer);discordPresenceTimer=null;}},1000);if(siteActivePingInterval)clearInterval(siteActivePingInterval);socket.emit('eb_site_active_ping',{siteId:site.id});siteActivePingInterval=setInterval(()=>{if(currentActiveSiteId===site.id&&socket&&socket.connected)socket.emit('eb_site_active_ping',{siteId:site.id});},4000);}
+function renderSiteFrame(site){if(siteEnterCancelled)return;currentActiveSiteId=site.id;currentActiveSiteTitle=site.title||site.id;siteEnterOpenedAt=Date.now();document.getElementById('site-viewer-title').innerText=`${site.title} (${site.id})`;const backBtn=document.getElementById('site-viewer-back-btn');if(backBtn)backBtn.innerText=isGuestMode?"Return to Menu":"Back to EzBridge";const menu=document.getElementById('site-viewer-gear-menu');if(menu)menu.style.display='none';applySiteViewerMaxUI(Boolean(document.fullscreenElement||document.webkitFullscreenElement));updateSiteViewerGearRatings((site.ratedUsers&&site.ratedUsers[activeUserId])?site.ratedUsers[activeUserId]:null);const container=document.getElementById('site-viewer-frame-container');container.innerHTML="";const iframe=document.createElement('iframe');iframe.className='site-frame';iframe.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-pointer-lock');iframe.setAttribute('allow','autoplay; geolocation');container.appendChild(iframe);const doc=iframe.contentWindow.document;doc.open();doc.write(site.htmlScript);doc.close();try{const iw=iframe.contentWindow;iw.open=function(){return null;};try{ebAttachUniversalFilePickerToWindow(iw);}catch(e){}const blockFs=()=>Promise.reject(new Error("Fullscreen disabled by EzBridge"));if(iw.Element&&iw.Element.prototype){iw.Element.prototype.requestFullscreen=blockFs;iw.Element.prototype.webkitRequestFullscreen=blockFs;iw.Element.prototype.mozRequestFullScreen=blockFs;iw.Element.prototype.msRequestFullscreen=blockFs;}if(iw.Document&&iw.Document.prototype){iw.Document.prototype.exitFullscreen=blockFs;iw.Document.prototype.webkitExitFullscreen=blockFs;}if(iw.navigator&&iw.navigator.mediaDevices&&isExeMode()){const md=iw.navigator.mediaDevices;if(md.getUserMedia){const origGum=md.getUserMedia.bind(md);md.getUserMedia=async(c)=>{const ok=await requestExePermission(`${currentActiveSiteTitle} requests Camera/Microphone access`);if(!ok)throw new DOMException('Permission denied','NotAllowedError');return origGum(c);};}if(md.getDisplayMedia){const origGdm=md.getDisplayMedia.bind(md);md.getDisplayMedia=async(c)=>{const ok=await requestExePermission(`${currentActiveSiteTitle} requests Screen Share access`);if(!ok)throw new DOMException('Permission denied','NotAllowedError');return origGdm(c);};}}iw.addEventListener('keydown',(ev)=>{if(ev.key==='F11'){ev.preventDefault();toggleSiteViewerFullscreen();}},true);doc.addEventListener('click',function(ev){const a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(a){const href=(a.getAttribute('href')||'').trim();if(href&&!href.startsWith('#'))ev.preventDefault();}},true);}catch(e){}document.getElementById('modal-site-viewer').style.display='flex';updateDiscordPresence();if(discordPresenceTimer)clearInterval(discordPresenceTimer);discordPresenceTimer=setInterval(()=>{if(currentActiveSiteId)updateDiscordPresence();else{clearInterval(discordPresenceTimer);discordPresenceTimer=null;}},1000);if(siteActivePingInterval)clearInterval(siteActivePingInterval);socket.emit('eb_site_active_ping',{siteId:site.id});siteActivePingInterval=setInterval(()=>{if(currentActiveSiteId===site.id&&socket&&socket.connected)socket.emit('eb_site_active_ping',{siteId:site.id});},4000);}
 let siteRecState={active:false,mode:null,mediaRecorder:null,chunks:[],stream:null,displayStream:null,startedAt:0,mimeType:'video/webm'};
 let recResultState={blob:null,url:'',fileName:'ezbridge_site_recording.webm',duration:0,exePath:'',sizeBytes:0};
 let recCompressState={active:false,cancelled:false,pollTimer:null,videoEl:null,mr:null,audioCtx:null};
@@ -5576,38 +5576,112 @@ function clickStartServerTransfer(){
 }
 
 /* ===== Native .exe File Picker Interceptor (fixes File Explorer not opening when elevated) ===== */
-(function installExeFilePickerHook(){
-  if(!window.HTMLInputElement||HTMLInputElement.prototype._ebFileHooked)return;
-  const origClick=HTMLInputElement.prototype.click;
-  HTMLInputElement.prototype.click=function(...args){
-    if(this&&this.type==='file'&&isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.pick_files_for_upload==='function'){
-      const inp=this;
-      window.pywebview.api.pick_files_for_upload(Boolean(inp.multiple),inp.accept||'').then(async(res)=>{
-        if(!res||!res.ok||res.cancelled||!res.files||!res.files.length)return;
-        const dt=new DataTransfer();
-        for(const meta of res.files){
-          const parts=[];let off=0;const chunkSz=512*1024;
+/* ===== Universal .exe File Picker Interceptor (input.click, direct click, label, showOpenFilePicker & iframes) ===== */
+async function ebExePickAndFillInput(inp,apiObj){
+  if(!inp||!apiObj||typeof apiObj.pick_files_for_upload!=='function')return false;
+  if(inp._ebPickerBusy)return true;
+  inp._ebPickerBusy=true;
+  try{
+    const res=await apiObj.pick_files_for_upload(Boolean(inp.multiple),inp.accept||'');
+    if(!res||!res.ok||res.cancelled||!res.files||!res.files.length)return true;
+    const dt=new DataTransfer();
+    for(const meta of res.files){
+      const parts=[];let off=0;const chunkSz=512*1024;
+      while(off<meta.size){
+        const ch=await apiObj.read_upload_file_chunk(meta.token,off,chunkSz);
+        if(!ch||!ch.ok||!ch.b64)break;
+        const bin=atob(ch.b64),u8=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+        parts.push(u8);off+=u8.length;
+        if(ch.eof)break;
+      }
+      try{await apiObj.release_upload_token(meta.token);}catch(e){}
+      const blob=new Blob(parts,{type:meta.mimeType||'application/octet-stream'});
+      dt.items.add(new File([blob],meta.name,{type:meta.mimeType||'application/octet-stream'}));
+    }
+    try{Object.defineProperty(inp,'files',{configurable:true,get:()=>dt.files});}catch(e){try{inp.files=dt.files;}catch(_){}}
+    inp.dispatchEvent(new Event('change',{bubbles:true}));
+    inp.dispatchEvent(new Event('input',{bubbles:true}));
+    return true;
+  }catch(e){
+    return false;
+  }finally{
+    setTimeout(()=>{inp._ebPickerBusy=false;},180);
+  }
+}
+function ebAttachUniversalFilePickerToWindow(targetWin){
+  try{
+    if(!targetWin||!targetWin.document||targetWin._ebUniFileHooked)return;
+    const doc=targetWin.document;
+    const getApi=()=>{try{return (window.pywebview&&window.pywebview.api)||null;}catch(e){return null;}};
+    const origClick=targetWin.HTMLInputElement&&targetWin.HTMLInputElement.prototype.click;
+    if(origClick){
+      targetWin.HTMLInputElement.prototype.click=function(...args){
+        const api=getApi();
+        if(this&&this.type==='file'&&isExeMode()&&api&&typeof api.pick_files_for_upload==='function'&&!this._ebBypassHook){
+          ebExePickAndFillInput(this,api);
+          return;
+        }
+        return origClick.apply(this,args);
+      };
+    }
+    doc.addEventListener('click',(ev)=>{
+      if(!isExeMode())return;
+      const api=getApi();
+      if(!api||typeof api.pick_files_for_upload!=='function')return;
+      let t=ev.target;
+      if(!t)return;
+      let fileInp=null;
+      if(t.tagName==='INPUT'&&t.type==='file'){
+        fileInp=t;
+      }else if(t.closest){
+        const lbl=t.closest('label');
+        if(lbl){
+          const fId=lbl.getAttribute('for');
+          if(fId){
+            const cand=doc.getElementById(fId);
+            if(cand&&cand.tagName==='INPUT'&&cand.type==='file')fileInp=cand;
+          }else{
+            const inner=lbl.querySelector('input[type="file"]');
+            if(inner)fileInp=inner;
+          }
+        }
+      }
+      if(fileInp){
+        ev.preventDefault();
+        ev.stopPropagation();
+        ebExePickAndFillInput(fileInp,api);
+      }
+    },true);
+    if(typeof targetWin.showOpenFilePicker==='function'){
+      const origPicker=targetWin.showOpenFilePicker.bind(targetWin);
+      targetWin.showOpenFilePicker=async(opts)=>{
+        const api=getApi();
+        if(!isExeMode()||!api||typeof api.pick_files_for_upload!=='function')return origPicker(opts);
+        const mult=Boolean(opts&&opts.multiple);
+        const res=await api.pick_files_for_upload(mult,'');
+        if(!res||!res.ok||res.cancelled)throw new DOMException('User cancelled','AbortError');
+        const handles=[];
+        for(const meta of res.files||[]){
+          const parts=[];let off=0;
           while(off<meta.size){
-            const ch=await window.pywebview.api.read_upload_file_chunk(meta.token,off,chunkSz);
+            const ch=await api.read_upload_file_chunk(meta.token,off,512*1024);
             if(!ch||!ch.ok||!ch.b64)break;
             const bin=atob(ch.b64),u8=new Uint8Array(bin.length);
             for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-            parts.push(u8);off+=u8.length;
-            if(ch.eof)break;
+            parts.push(u8);off+=u8.length;if(ch.eof)break;
           }
-          try{await window.pywebview.api.release_upload_token(meta.token);}catch(e){}
-          const blob=new Blob(parts,{type:meta.mimeType||'application/octet-stream'});
-          dt.items.add(new File([blob],meta.name,{type:meta.mimeType||'application/octet-stream'}));
+          try{await api.release_upload_token(meta.token);}catch(e){}
+          const fileObj=new targetWin.File([new Blob(parts,{type:meta.mimeType||'application/octet-stream'})],meta.name,{type:meta.mimeType||'application/octet-stream'});
+          handles.push({kind:'file',name:meta.name,getFile:async()=>fileObj});
         }
-        try{Object.defineProperty(inp,'files',{configurable:true,get:()=>dt.files});}catch(e){try{inp.files=dt.files;}catch(_){}}
-        inp.dispatchEvent(new Event('change',{bubbles:true}));
-      }).catch(()=>{origClick.apply(inp,args);});
-      return;
+        return handles;
+      };
     }
-    return origClick.apply(this,args);
-  };
-  HTMLInputElement.prototype._ebFileHooked=true;
-})();
+    targetWin._ebUniFileHooked=true;
+  }catch(e){}
+}
+ebAttachUniversalFilePickerToWindow(window);
 
 /* ===== Private Chat Blue Clickable Links + Confirmation Popup ===== */
 const EB_DM_LINK_RE=/((?:https?:\/\/|www\.)[^\s<>"']{3,}|\b[a-zA-Z0-9-]{2,}\.(?:com|net|org|io|gg|br|tv|me|dev|app|xyz|co|info|edu|gov|ru|de|uk|fr|es|it|jp|cn|ai|site|online|shop|link|ly|be|to|cc)(?:\/[^\s<>"']*)?)/gi;
