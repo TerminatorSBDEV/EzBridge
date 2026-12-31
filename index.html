@@ -627,6 +627,7 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <option value="low">Low (-15% tokens)</option>
 <option value="medium" selected>Medium (Default)</option>
 <option value="high">High (+15% tokens)</option>
+<option value="maximum">Maximum (+35% tokens)</option>
 </select>
 </div>
 <div style="display:flex;align-items:center;gap:6px;">
@@ -6186,6 +6187,7 @@ const asset = await fetch(TUNNEL_URL + "/eb_asset_get_" + assetId).then(r => r.j
   * Mtokens: number (OPTIONAL, default 1500, min 1, max 25000 output tokens).
   * Instruction: string (OPTIONAL, default "You are an expert web developer.", min 2 chars, max 2500 chars!).
   * Prompt: string (REQUIRED, min 1 char, max 60000 chars).
+  * Thinking: string (OPTIONAL, default "medium", values: "low" | "medium" | "high" | "maximum" — controls reasoning effort & thinking chain budget; omitting uses "medium").
 - Key & Rate Limits:
   * AI Key token balance: starts with 1,000 free tokens, max 500,000 tokens (50 tokens = 1 EzCoin). Drains only on AI output (~1 token per 4 chars).
   * Rate limits: max 20 requests/minute per AI key; minimum 200ms between requests (bursting triggers escalating 5s+ cooldown); max 10 active+queued local generations; 60s queue expiry; 300s generation timeout.
@@ -6367,7 +6369,8 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
    - Rate Limits: max 20 req/min, min 200ms between requests (5s+ escalating cooldown), max 10 active+queued local requests, 300s timeout.
    Request: POST ${PUBLIC_TUNNEL_URL}/eb_callai
    Headers: {"Content-Type":"application/json","ai-key":"${userAIKey||'YOUR_AI_KEY'}"}
-   Body: { "model": "gemini-3.5-flash-lite", "Temp": 0.7, "Mtokens": 1500, "Instruction": "You are helpful.", "Prompt": "Hello!" }
+   Body: { "model": "gemini-3.5-flash-lite", "Temp": 0.7, "Mtokens": 1500, "Thinking": "medium", "Instruction": "You are helpful.", "Prompt": "Hello!" }
+   - Thinking (optional, default "medium"): "low" | "medium" | "high" | "maximum"
    Output: JSON { "id": "ab12", "text": "...", "done": true } (or { "error": "..." }).
 
 <span class="api-tag-client">CLIENT-SIDED REMOTE EVENTS (HTTP REST)</span>
@@ -6480,7 +6483,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 6. DIRECT WEBSOCKET AI CALL (Streaming is NOT supported; Requires AI Auth Key):
    Description: Calls an EzBridge AI model directly from the client ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:31b", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
    Min/Max Limits: Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars, 20 req/min, min 200ms cooldown, max 10 queued. AI Key max 500,000 tokens (starts 1,000 free; 50 tokens = 1 EzCoin).
-   socket.emit("eb_callai_direct", { key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Instruction: "...", Prompt: "Hi!" });
+   socket.emit("eb_callai_direct", { key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Thinking: "medium", Instruction: "...", Prompt: "Hi!" }); // Thinking optional: "low"|"medium"|"high"|"maximum"
    socket.on("eb_ai_response", res => { console.log(res.text || res.error); });
 
 <span class="api-tag-server">SERVER-SIDED APIs (Inside ServerScript Sandbox — 1.5 CPU Threads, 200MB RAM Limit, 1MB Max Script)</span>
