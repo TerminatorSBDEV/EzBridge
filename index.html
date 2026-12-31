@@ -6192,9 +6192,9 @@ const asset = await fetch(TUNNEL_URL + "/eb_asset_get_" + assetId).then(r => r.j
   * AI Key token balance: starts with 1,000 free tokens, max 500,000 tokens (50 tokens = 1 EzCoin). Drains only on AI output (~1 token per 4 chars).
   * Rate limits: max 20 requests/minute per AI key; minimum 200ms between requests (bursting triggers escalating 5s+ cooldown); max 10 active+queued local generations; 60s queue expiry; 300s generation timeout.
 - Endpoints:
-  * HTTP: POST ${PUBLIC_TUNNEL_URL}/eb_callai (header "ai-key") -> returns { id, text, done } or { error }.
-  * WebSocket: socket.emit("eb_callai_direct", {...}) -> listens for "eb_ai_response".
-  * ServerScript: Server.eb_callai({ key, model, Temp, Mtokens, Instruction, Prompt }, res => { /* res.text or res.error */ });
+  * HTTP: POST ${PUBLIC_TUNNEL_URL}/eb_callai (header "ai-key", body includes optional "Thinking": "low"|"medium"|"high"|"maximum") -> returns { id, text, done } or { error }.
+  * WebSocket: socket.emit("eb_callai_direct", { key, model, Temp, Mtokens, Thinking, Instruction, Prompt }) -> listens for "eb_ai_response". // Thinking optional (default "medium")
+  * ServerScript: Server.eb_callai({ key, model, Temp, Mtokens, Thinking, Instruction, Prompt }, res => { /* res.text or res.error */ }); // Thinking optional: "low"|"medium"|"high"|"maximum" (default "medium")
   * Cancel AI tasks in ServerScript: Server.stopAILatest(), Server.stopAIAll(), Server.stopAIId(id).
 
 ==================================================
@@ -6363,6 +6363,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
    Min/Max Limits:
    - Temp: min 0.0, max 1.0 (default 0.0)
    - Mtokens: min 1, max 25000 output tokens (default 1500)
+   - Thinking: optional, default "medium" ("low" | "medium" | "high" | "maximum")
    - Instruction: min 2 chars, max 2500 chars
    - Prompt: min 1 char, max 60000 chars
    - AI Key tokens: starts 1,000 free, max 500,000 (drains ~1 token/4 output chars; 50 tokens = 1 EzCoin)
@@ -6413,8 +6414,8 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 10. SERVER-SIDE AI GENERATION:
     Description: Calls AI securely from ServerScript without exposing your AI Key to clients.
-    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:31b"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars.
-    - Server.eb_callai({ key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.5, Mtokens: 1500, Instruction: "...", Prompt: "..." }, res => { console.log(res.text || res.error); });
+    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:31b"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Thinking "low"|"medium"|"high"|"maximum" (optional, default "medium"), Instruction 2-25000 chars, Prompt 1-60000 chars.
+    - Server.eb_callai({ key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.5, Mtokens: 1500, Thinking: "medium", Instruction: "...", Prompt: "..." }, res => { console.log(res.text || res.error); });
     - Server.stopAILatest(); Server.stopAIAll(); Server.stopAIId(id);
 
 11. SERVER-SIDE TOXICITY & SLUR MODERATION (eb_callai_moderate):
@@ -6482,7 +6483,7 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 6. DIRECT WEBSOCKET AI CALL (Streaming is NOT supported; Requires AI Auth Key):
    Description: Calls an EzBridge AI model directly from the client ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma4:31b", "gemma4:26b", "qwen2.5:1.5b", "qwen3:0.6b").
-   Min/Max Limits: Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars, 20 req/min, min 200ms cooldown, max 10 queued. AI Key max 500,000 tokens (starts 1,000 free; 50 tokens = 1 EzCoin).
+   Min/Max Limits: Temp 0.0-1.0, Mtokens 1-25000, Thinking "low"|"medium"|"high"|"maximum" (default "medium"), Instruction 2-25000 chars, Prompt 1-60000 chars, 20 req/min, min 200ms cooldown, max 10 queued. AI Key max 500,000 tokens (starts 1,000 free; 50 tokens = 1 EzCoin).
    socket.emit("eb_callai_direct", { key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Thinking: "medium", Instruction: "...", Prompt: "Hi!" }); // Thinking optional: "low"|"medium"|"high"|"maximum"
    socket.on("eb_ai_response", res => { console.log(res.text || res.error); });
 
@@ -6509,8 +6510,8 @@ function openCommandsModal(){const isHttp=serverType==='http',box=document.getEl
 
 10. SERVER-SIDE AI GENERATION:
     Description: Runs AI inference from ServerScript without exposing your AI Key to clients.
-    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:31b"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Instruction 2-25000 chars, Prompt 1-60000 chars.
-    - Server.eb_callai({ key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Instruction: "...", Prompt: "..." }, res => {});
+    Limits: Models "gemini-3.5-flash-lite"|"gemini-3.1-flash-lite"|"gemma4:31b"|"gemma4:26b"|"qwen2.5:1.5b"|"qwen3:0.6b". Temp 0.0-1.0, Mtokens 1-25000, Thinking "low"|"medium"|"high"|"maximum" (optional, default "medium"), Instruction 2-25000 chars, Prompt 1-60000 chars.
+    - Server.eb_callai({ key: "${userAIKey||'YOUR_AI_KEY'}", model: "gemini-3.1-flash-lite", Temp: 0.7, Mtokens: 1500, Thinking: "medium", Instruction: "...", Prompt: "..." }, res => {});
     - Server.stopAILatest(); Server.stopAIAll(); Server.stopAIId(id);
 
 11. SERVER-SIDE TOXICITY & SLUR MODERATION (eb_callai_moderate):
