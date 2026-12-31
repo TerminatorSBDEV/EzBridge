@@ -1262,7 +1262,7 @@ Missions: <b id="missions-completed-count">0/4</b> | <b id="missions-reset-timer
 <button class="btn-icon" id="btn-site-viewer-gear" onclick="toggleSiteViewerGearMenu()" title="Site Options">⚙</button>
 <h3 id="site-viewer-title" style="margin:0;font-size:0.95rem;">Site Viewer</h3>
 </div>
-<button class="btn btn-secondary" id="site-viewer-back-btn" style="width:auto;margin:0;padding:6px 16px;" onclick="closeSiteViewerModal()">Back to EzBridge</button>
+<div style="display:flex;gap:6px;align-items:center;"><button type="button" class="btn btn-secondary" id="btn-site-viewer-mouselock" style="width:auto;margin:0;padding:6px 12px;font-size:0.75rem;" onclick="toggleEzBridgeMouseLock()">🔒 Mouse Lock (Shift+L)</button><button class="btn btn-secondary" id="site-viewer-back-btn" style="width:auto;margin:0;padding:6px 16px;" onclick="closeSiteViewerModal()">Back to EzBridge</button></div>
 <div id="site-viewer-gear-menu" style="display:none;position:absolute;top:40px;left:0;background:#020617;border:1px solid var(--border);padding:6px;z-index:100;flex-direction:column;gap:6px;min-width:140px;text-align:left;">
 <button class="btn btn-secondary" id="btn-site-viewer-maximize" style="padding:4px 8px;font-size:0.75rem;margin:0;" onclick="toggleSiteViewerFullscreen()">Maximize (+)</button>
 <button class="rate-btn" id="btn-site-viewer-like" style="padding:4px 8px;font-size:0.75rem;" onclick="rateCurrentActiveSite('like')">👍 Like</button>
@@ -5728,6 +5728,64 @@ document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&slFullscreenPeerI
 /* ===== Anti-Echo Gate Timestamp (suppresses EzBridge call voice inside screen_audio) ===== */
 let ebLastCallVoiceRxAt=0;
 
+/* ===== Shift + L Mouse Lock Toggle (works on both .exe and web) ===== */
+let ebMouseLockOn=false;
+window.ebSyncMouseLockUI=function(locked){
+  ebMouseLockOn=Boolean(locked);
+  const b=document.getElementById('btn-site-viewer-mouselock');
+  if(b){
+    b.innerText=ebMouseLockOn?'🔓 Unlock Mouse (Shift+L)':'🔒 Mouse Lock (Shift+L)';
+    b.className=ebMouseLockOn?'btn btn-danger':'btn btn-secondary';
+  }
+};
+function toggleEzBridgeMouseLock(){
+  const next=!ebMouseLockOn;
+  ebMouseLockOn=next;
+  window.ebSyncMouseLockUI(next);
+  if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.set_pointer_lock==='function'){
+    try{window.pywebview.api.set_pointer_lock(next);}catch(e){}
+  }
+  const ifr=document.querySelector('#site-viewer-frame-container iframe');
+  const docTarget=(ifr&&ifr.contentDocument)?ifr.contentDocument:document;
+  if(next){
+    const target=(ifr&&ifr.contentDocument&&(ifr.contentDocument.querySelector('canvas')||ifr.contentDocument.body))||document.body;
+    try{if(target&&target.requestPointerLock)target.requestPointerLock();}catch(e){}
+  }else{
+    try{if(document.pointerLockElement)document.exitPointerLock();}catch(e){}
+    try{if(docTarget&&docTarget.pointerLockElement)docTarget.exitPointerLock();}catch(e){}
+  }
+}
+document.addEventListener('pointerlockchange',()=>{
+  const locked=Boolean(document.pointerLockElement);
+  window.ebSyncMouseLockUI(locked);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&ebMouseLockOn){
+    ebMouseLockOn=false;
+    window.ebSyncMouseLockUI(false);
+    if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.set_pointer_lock==='function'){
+      try{window.pywebview.api.set_pointer_lock(false);}catch(e){}
+    }
+    try{if(document.pointerLockElement)document.exitPointerLock();}catch(e){}
+  }
+});
+window.addEventListener('blur',()=>{
+  if(ebMouseLockOn){
+    ebMouseLockOn=false;
+    window.ebSyncMouseLockUI(false);
+    if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.set_pointer_lock==='function'){
+      try{window.pywebview.api.set_pointer_lock(false);}catch(e){}
+    }
+  }
+});
+window.addEventListener('keydown',(e)=>{
+  if(e.shiftKey&&(e.key==='L'||e.key==='l')){
+    const el=document.activeElement;
+    if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable))return;
+    e.preventDefault();
+    toggleEzBridgeMouseLock();
+  }
+},true);
 function escapeHtml(str){return String(str||'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function copyTextValue(text){navigator.clipboard.writeText(text);alert(`Copied to clipboard: ${text}`);}
 function openUniversalPanelModal(){if(userRole!=='Owner'&&userRole!=='Dev'&&userRole!=='Admin')return alert("Permission denied! Admin/Dev/Owner only.");applyRolePermissions();if((userRole==='Owner'||userRole==='Dev')&&socket&&socket.connected)socket.emit('eb_get_global_flags');updateDevFlagsButtonsUI();document.getElementById('modal-universal-panel').style.display='flex';}
