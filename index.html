@@ -2289,11 +2289,12 @@ let isServerLockdown=false,lockdownUntilTime=0,lockdownInterval=null,isGuestMode
 let lastAuthFlow='none',pendingExeGoogleAuthToken=null,isUploadingExeBinary=false,isUploadingEbexeScript=false;
 let exeSettings={discordEnabled:true,discordDetails:true,discordCustomEnabled:false,discordCustomText:"",permissionsMode:"ask"};
 try{const savedExe=localStorage.getItem('eb_exe_settings');if(savedExe)exeSettings=Object.assign(exeSettings,JSON.parse(savedExe));}catch(e){}
+function isMobileOrPhoneDevice(){try{const ua=String(navigator.userAgent||"").toLowerCase();if(/android|iphone|ipad|ipod|mobile|iemobile|blackberry|opera mini|webos/.test(ua))return true;if(navigator.maxTouchPoints>0&&Math.min(window.screen.width||9999,window.screen.height||9999)<=900)return true;}catch(e){}return false;}
 function isExeMode(){return Boolean(window.EB_IS_EXE||new URLSearchParams(window.location.search).get('eb_exe')==='1'||(window.pywebview&&window.pywebview.api));}
 function applyExeModeUI(){
   const exe=isExeMode();
   const dlBtn=document.getElementById('btn-download-exe');
-  if(dlBtn)dlBtn.style.display=exe?'none':'block';
+  if(dlBtn)dlBtn.style.display=(exe||isMobileOrPhoneDevice())?'none':'block';
   const vnBtn=document.getElementById('btn-virtual-network');if(vnBtn)vnBtn.style.display=exe?'':'none';
   const webG=document.getElementById('web-google-signin-wrap'),exeG=document.getElementById('exe-google-signin-wrap');
   if(webG)webG.style.display=exe?'none':'block';
@@ -3025,6 +3026,7 @@ s.on('eb_vnet_connect_ready',async(d)=>{
   vnetState.connectedNetId=d.networkId;vnetState.myVirtualIp=d.virtualIp;
   s.emit('eb_vnet_get_detail',{networkId:d.networkId});
 });
+s.on('eb_vnet_peers_update',(d)=>{if(!d||d.networkId!==vnetState.connectedNetId)return;if(isExeMode()&&window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_update_peers==='function'){window.pywebview.api.vnet_update_peers(d.peers||[]);}s.emit('eb_vnet_get_detail',{networkId:d.networkId});});
 s.on('eb_vnet_relay_out',(d)=>{
   if(!d||d.networkId!==vnetState.connectedNetId)return;
   if(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.vnet_feed_relay_packet==='function'){
@@ -5451,6 +5453,7 @@ function runVnetConnectivityTest(){
   }
   socket.emit('eb_vnet_test_start',{networkId:vnetState.connectedNetId});
 }
+window.ebVnetSendRelayBatch=function(netId,packets){if(socket&&socket.connected&&vnetState.connectedNetId===netId&&Array.isArray(packets)&&packets.length)socket.emit('eb_vnet_relay',{networkId:netId,packets});};
 window.ebVnetSendRelay=function(netId,dstIp,b64Packet){
   if(socket&&socket.connected&&vnetState.connectedNetId===netId){
     socket.emit('eb_vnet_relay',{networkId:netId,dstIp:dstIp||'',packet:b64Packet});
